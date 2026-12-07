@@ -22,6 +22,7 @@
 
   const { gsap, ScrollTrigger } = window;
   gsap.registerPlugin(ScrollTrigger);
+  ScrollTrigger.config({ ignoreMobileResize: true });
 
   /* ---------- Smooth scroll (Lenis) ---------- */
   let lenis = null;
@@ -83,7 +84,7 @@
     let renderer;
     try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); }
     catch (e) { return; }
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 860 ? 1.5 : 1.75));
     renderer.setClearColor(0x000000, 0);
 
     const scene = new THREE.Scene();
@@ -224,12 +225,12 @@
         contact:  { x: 0.80, y: -0.50, s: 0.70, d: 0.50, o: 0.55 }
       },
       mobile: {
-        hero:     { x: 0.00, y: 0.42, s: 0.62, d: 0.32, o: 1.00 },
-        about:    { x: 0.55, y: 0.55, s: 0.45, d: 0.48, o: 0.6 },
-        services: { x: -0.6, y: 0.6, s: 0.35, d: 0.26, o: 0.35 },
-        strategy: { x: 0.00, y: 0.55, s: 0.40, d: 0.55, o: 0.5 },
+        hero:     { x: 0.00, y: 0.44, s: 0.60, d: 0.26, o: 1.00 },
+        about:    { x: 0.95, y: -0.80, s: 0.32, d: 0.45, o: 0.40 },
+        services: { x: -0.95, y: -0.80, s: 0.30, d: 0.26, o: 0.35 },
+        strategy: { x: 0.00, y: 0.10, s: 0.45, d: 0.55, o: 0.45 },
         faq:      { x: 0.00, y: 0.00, s: 1.50, d: 0.55, o: 1.00 },
-        contact:  { x: 0.40, y: 0.60, s: 0.50, d: 0.62, o: 0.6 }
+        contact:  { x: 0.95, y: -0.80, s: 0.32, d: 0.50, o: 0.40 }
       }
     };
     const sectionEls = $$('[data-section]');
@@ -489,8 +490,11 @@
   });
 
   // Hero parallax out (3D tilt away as you scroll)
-  gsap.to('.hero-copy', { yPercent: -25, rotationX: 18, opacity: 0, transformPerspective: 900, transformOrigin: '50% 0%', ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
-  gsap.to('.ask', { y: 80, opacity: 0, ease: 'none', scrollTrigger: { trigger: '.hero', start: '40% top', end: 'bottom top', scrub: true } });
+  // (desktop only: on phones the hero is taller than the screen, so fading it would hide content still being read)
+  gsap.matchMedia().add('(min-width: 861px)', () => {
+    gsap.to('.hero-copy', { yPercent: -25, rotationX: 18, opacity: 0, transformPerspective: 900, transformOrigin: '50% 0%', ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+    gsap.to('.ask', { y: 80, opacity: 0, ease: 'none', scrollTrigger: { trigger: '.hero', start: '40% top', end: 'bottom top', scrub: true } });
+  });
 
   // Marquee 3D skew with scroll velocity
   const mq = $('.marquee-track');
