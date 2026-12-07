@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MKY Ventures — Websites, SEO, GEO, CRO & Social Media Marketing Agency</title>
+  <meta name="description" content="MKY Ventures is a digital growth agency building high-converting websites and growing brands with SEO, GEO (AI search optimisation), CRO and social media marketing." />
+  <meta name="theme-color" content="#17191C" />
+  <link rel="canonical" href="https://mkyventures.in/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://mkyventures.in/" />
+  <meta property="og:title" content="MKY Ventures — Build. Rank. Convert. Grow." />
+  <meta property="og:description" content="Websites, SEO, GEO, CRO and social media marketing for brands that want to be found, chosen and remembered." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2317191C'/%3E%3Ctext x='10' y='44' font-family='Arial' font-weight='700' font-size='30' fill='%23929AD7'%3Em%3C/text%3E%3Ccircle cx='50' cy='40' r='5' fill='%23D41514'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "ProfessionalService",
+    "name": "MKY Ventures",
+    "url": "https://mkyventures.in/",
+    "description": "Digital growth agency: website development, SEO, GEO (generative engine optimisation), CRO and social media marketing.",
+    "areaServed": "Worldwide",
+    "knowsAbout": ["Website Development", "Search Engine Optimization", "Generative Engine Optimization", "Conversion Rate Optimization", "Social Media Marketing", "Performance Marketing"]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "What does MKY Ventures actually do?", "acceptedAnswer": {"@type": "Answer", "text": "We build high-converting websites and then grow them with SEO, GEO, CRO, social media and performance marketing, under one roof and one strategy."}},
+      {"@type": "Question", "name": "What is GEO and why does it matter now?", "acceptedAnswer": {"@type": "Answer", "text": "GEO (Generative Engine Optimisation) makes your brand the answer AI assistants like ChatGPT, Gemini, Perplexity and Google AI Overviews cite and recommend."}},
+      {"@type": "Question", "name": "How long until SEO shows results?", "acceptedAnswer": {"@type": "Answer", "text": "Technical fixes and quick wins usually show within 4 to 8 weeks. Compounding organic growth typically builds over 3 to 6 months."}},
+      {"@type": "Question", "name": "Which platforms do you build websites on?", "acceptedAnswer": {"@type": "Answer", "text": "Webflow, WordPress, Shopify, Framer or fully custom code with Next.js, chosen around your team, budget and growth plans."}},
+      {"@type": "Question", "name": "How do you price projects?", "acceptedAnswer": {"@type": "Answer", "text": "Fixed-scope projects for websites and fixed monthly retainers for SEO, GEO, CRO and social, quoted after a free strategy call."}},
+      {"@type": "Question", "name": "Can you work with my existing brand or in-house team?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. We work inside your existing brand guidelines and plug into in-house marketing or development teams."}}
+    ]
+  }
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
+  <script src="main.js" defer></script>
+</head>
+<body class="is-loading">
+
+  <!-- ============ LOADER ============ -->
+  <div class="loader" id="loader" aria-hidden="true">
+    <div class="loader-panels">
+      <span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <div class="loader-inner">
+      <div class="loader-top">
+        <span class="mono">MKY/VENTURES</span>
+        <span class="mono">Digital Growth Studio</span>
+        <span class="mono">© 2026</span>
+      </div>
+      <div class="loader-word" id="loaderWord">
+        <span>M</span><span>K</span><span>Y</span><span class="dot">.</span>
+      </div>
+      <div class="loader-bottom">
+        <div class="loader-cycle mono">
+          <span>Loading —</span>
+          <span class="cycle-wrap"><span class="cycle" id="loaderCycle">Build</span></span>
+        </div>
+        <div class="loader-count" id="loaderCount">000</div>
+      </div>
+      <div class="loader-bar"><i id="loaderBar"></i></div>
+    </div>
+  </div>
+
+  <!-- WebGL canvas (fixed, lives behind every section) -->
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- Hero data annotations projected from the 3D object -->
+  <div class="annos" id="annos" aria-hidden="true">
+    <svg class="anno-lines" id="annoLines"></svg>
+  </div>
+
+  <!-- Custom cursor -->
+  <div class="cursor" id="cursor" aria-hidden="true"><span class="cursor-label" id="cursorLabel"></span></div>
+  <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
+
+  <!-- Section index (left rail) -->
+  <nav class="rail" id="rail" aria-label="Section index">
+    <a href="#hero" data-label="Intro"><i></i><span>Intro</span></a>
+    <a href="#about" data-label="About"><i></i><span>About</span></a>
+    <a href="#services" data-label="Services"><i></i><span>Services</span></a>
+    <a href="#strategy" data-label="Strategy"><i></i><span>Strategy</span></a>
+    <a href="#faq" data-label="FAQ"><i></i><span>FAQ</span></a>
+    <a href="#contact" data-label="Contact"><i></i><span>Contact</span></a>
+  </nav>
+
+  <!-- ============ HEADER ============ -->
+  <header class="nav" id="nav">
+    <a href="#hero" class="logo" aria-label="MKY Ventures home">mky<span>.</span><small>ventures</small></a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#about">About</a>
+      <a href="#services">Services</a>
+      <a href="#strategy">Strategy</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a href="#contact" class="btn btn-crimson magnetic nav-cta">Book a call <span class="arr">↗</span></a>
+    <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+  </header>
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="#about">About</a><a href="#services">Services</a><a href="#strategy">Strategy</a><a href="#faq">FAQ</a><a href="#contact">Contact</a>
+  </div>
+
+  <main>
+
+    <!-- ============ HERO + STATS ============ -->
+    <section class="hero" id="hero" data-section="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="pulse"></span> Websites · SEO · GEO · CRO · SMM</p>
+        <h1 class="hero-title" data-split>
+          We build brands that get <em>found</em>, <em>chosen</em> &amp; <em class="red">remembered.</em>
+        </h1>
+        <p class="hero-sub reveal">MKY Ventures is a digital growth studio. We design and build high-converting websites, then make them rank on Google, get cited by AI and sell on social.</p>
+        <div class="hero-ctas reveal">
+          <a href="#contact" class="btn btn-crimson magnetic">Start a project <span class="arr">↗</span></a>
+          <a href="#services" class="btn btn-ghost magnetic">Explore services</a>
+        </div>
+      </div>
+
+      <!-- Mobile stats grid (desktop shows these as 3D annotations) -->
+      <div class="hero-stats-mobile">
+        <div><b data-count="120" data-suffix="+">0</b><small>websites launched</small></div>
+        <div><b data-count="3.4" data-suffix="×" data-dec="1">0</b><small>avg. organic traffic lift</small></div>
+        <div><b data-count="42" data-prefix="+" data-suffix="%">0</b><small>avg. conversion lift</small></div>
+        <div><b data-count="18" data-suffix="M">0</b><small>social impressions driven</small></div>
+      </div>
+
+      <div class="ask" id="ask">
+        <span class="ask-plus">+</span>
+        <div class="ask-text"><span id="askText"></span><i class="caret"></i></div>
+        <span class="ask-answer" id="askAnswer">✦ Cited source: <b>mkyventures.in</b></span>
+        <button class="ask-send" aria-label="Ask">↑</button>
+      </div>
+
+      <div class="scroll-hint mono">Scroll <span></span></div>
+    </section>
+
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <span>Website Development</span><i>✦</i><span>Search Engine Optimisation</span><i>✦</i><span>Generative Engine Optimisation</span><i>✦</i><span>Conversion Rate Optimisation</span><i>✦</i><span>Social Media Marketing</span><i>✦</i><span>Performance Ads</span><i>✦</i>
+        <span>Website Development</span><i>✦</i><span>Search Engine Optimisation</span><i>✦</i><span>Generative Engine Optimisation</span><i>✦</i><span>Conversion Rate Optimisation</span><i>✦</i><span>Social Media Marketing</span><i>✦</i><span>Performance Ads</span><i>✦</i>
+      </div>
+    </div>
+
+    <!-- ============ ABOUT ============ -->
+    <section class="about" id="about" data-section="about">
+      <div class="about-head">
+        <span class="label mono">(01) — About us</span>
+        <span class="label mono">MKY Ventures® / Growth studio</span>
+      </div>
+      <p class="about-statement" id="aboutStatement">
+        We are a small, senior team of designers, developers and growth marketers. We believe a website is not a brochure, it is your <em>best salesperson</em>. So we build it to <em class="red">convert</em>, make it <em>rank</em> on Google, get it <em>cited by AI</em>, and put it in front of the right people on social, all under <em class="red">one strategy</em>.
+      </p>
+      <div class="about-grid">
+        <article class="pillar tilt">
+          <span class="pillar-n">01</span>
+          <h3>Build</h3>
+          <p>Fast, beautiful, conversion-first websites on Webflow, WordPress, Shopify or custom code.</p>
+        </article>
+        <article class="pillar tilt">
+          <span class="pillar-n">02</span>
+          <h3>Rank</h3>
+          <p>Technical SEO, content and GEO so Google and AI assistants recommend you first.</p>
+        </article>
+        <article class="pillar tilt">
+          <span class="pillar-n">03</span>
+          <h3>Convert</h3>
+          <p>CRO, A/B testing and analytics that turn the traffic you already have into revenue.</p>
+        </article>
+        <article class="pillar tilt">
+          <span class="pillar-n">04</span>
+          <h3>Grow</h3>
+          <p>Social media and performance campaigns that build an audience and compound results.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ SERVICES (horizontal pinned) ============ -->
+    <section class="services" id="services" data-section="services">
+      <div class="services-head">
+        <span class="label mono">(02) — What we do</span>
+        <h2 class="section-title" data-split>Services built to <em>compound.</em></h2>
+      </div>
+
+      <div class="services-pin" id="servicesPin">
+      <div class="services-viewport">
+        <div class="services-track" id="servicesTrack">
+
+          <!-- 01 WEBSITE -->
+          <article class="svc" data-name="Websites">
+            <div class="svc-info">
+              <span class="svc-num">01</span>
+              <span class="svc-tag">Build</span>
+              <h3>Website Development</h3>
+              <p>Conversion-first websites designed, written and developed end-to-end: strategy, UX, copy, design, build and launch on the platform that fits you.</p>
+              <ul class="svc-list"><li>Webflow · WordPress · Shopify · Next.js</li><li>Core Web Vitals 90+</li><li>Analytics &amp; tracking set up</li></ul>
+              <div class="svc-meta"><span>Timeline</span><b>2–6 weeks</b></div>
+              <div class="svc-btns"><a href="#contact" class="btn btn-ghost sm" data-brief="Website Development">+ Add to brief <span class="arr">↗</span></a><a href="#contact" class="btn btn-white sm">Discover <span class="arr">↗</span></a></div>
+            </div>
+            <div class="svc-visual">
+              <div class="stage">
+                <div class="layer ui-panel ui-window" style="--z:0px">
+                  <div class="ui-bar"><i></i><i></i><i></i><span>mkyventures.in</span></div>
+                  <div class="ui-body">
+                    <div class="ui-col"><span class="sk w90 hi"></span><span class="sk w70 hi"></span><span class="sk w80"></span><span class="sk w60"></span>
+                      <div class="ui-row"><span class="ui-btn">Get started</span><span class="ui-btn ghost"></span></div></div>
+                    <div class="ui-img"></div>
+                  </div>
+                  <div class="ui-tiles"><span></span><span class="red"></span><span></span></div>
+                </div>
+                <div class="layer ui-panel chip-card" style="--z:70px; left:-8%; top:56%">
+                  <small>A/B Test</small><div class="ab"><span></span><span class="on"></span></div>
+                </div>
+                <div class="layer ui-panel chip-card" style="--z:110px; right:-6%; top:44%">
+                  <small>Conversions</small><b>+42%</b>
+                  <svg viewBox="0 0 100 30" class="spark"><path d="M0 26 L18 22 L32 24 L50 15 L66 17 L82 8 L100 3" /></svg>
+                </div>
+                <div class="layer cursor-svg" style="--z:130px; left:38%; top:58%">
+                  <svg viewBox="0 0 24 24" width="30"><path d="M3 2l7 19 2.5-7.5L20 11z" fill="#F2F3F8" stroke="#17191C" stroke-width="1.2"/></svg>
+                </div>
+                <div class="layer ui-panel ring-card" style="--z:90px; right:4%; top:-4%">
+                  <svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" class="trk"/><circle cx="18" cy="18" r="15" class="val" stroke-dasharray="92 100"/></svg>
+                  <span><b>98</b><small>Speed</small></span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 02 SEO -->
+          <article class="svc" data-name="SEO">
+            <div class="svc-info">
+              <span class="svc-num">02</span>
+              <span class="svc-tag">Rank</span>
+              <h3>Search Engine Optimisation</h3>
+              <p>Technical audits, keyword strategy, on-page optimisation, content and authority building that move you to page one and keep you there.</p>
+              <ul class="svc-list"><li>Technical &amp; on-page SEO</li><li>Content strategy &amp; blogs</li><li>Local SEO &amp; Google Business</li></ul>
+              <div class="svc-meta"><span>Engagement</span><b>Monthly retainer</b></div>
+              <div class="svc-btns"><a href="#contact" class="btn btn-ghost sm" data-brief="SEO">+ Add to brief <span class="arr">↗</span></a><a href="#contact" class="btn btn-white sm">Discover <span class="arr">↗</span></a></div>
+            </div>
+            <div class="svc-visual">
+              <div class="stage">
+                <div class="layer ui-panel serp" style="--z:0px">
+                  <div class="serp-search"><span class="g">G</span><span>best website agency near me</span><i>⌕</i></div>
+                  <div class="serp-res top"><small>mkyventures.in</small><b>MKY Ventures — Websites that rank &amp; convert</b><span class="sk w90"></span><span class="sk w60"></span></div>
+                  <div class="serp-res"><small class="sk w30"></small><span class="sk w70 hi"></span><span class="sk w80"></span></div>
+                  <div class="serp-res"><small class="sk w40"></small><span class="sk w60 hi"></span><span class="sk w70"></span></div>
+                </div>
+                <div class="layer ui-panel chip-card" style="--z:110px; right:-8%; top:6%">
+                  <small>Position</small><b>#14 → #1</b>
+                </div>
+                <div class="layer ui-panel bars-card" style="--z:80px; left:-10%; top:60%">
+                  <small>Organic sessions</small>
+                  <div class="bars"><i style="--h:20%"></i><i style="--h:32%"></i><i style="--h:30%"></i><i style="--h:48%"></i><i style="--h:60%"></i><i style="--h:74%"></i><i class="red" style="--h:96%"></i></div>
+                </div>
+                <div class="layer ui-panel chip-card kw" style="--z:60px; right:-2%; top:72%">
+                  <span>web design</span><span class="on">seo agency</span><span>cro</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 03 GEO -->
+          <article class="svc" data-name="GEO">
+            <div class="svc-info">
+              <span class="svc-num">03</span>
+              <span class="svc-tag">Get cited</span>
+              <h3>Generative Engine Optimisation</h3>
+              <p>Search is moving into AI. We structure your content, entities and authority so ChatGPT, Gemini, Perplexity and Google AI Overviews cite and recommend your brand.</p>
+              <ul class="svc-list"><li>AI visibility audit</li><li>Schema, entities &amp; llms.txt</li><li>Citation-ready content</li></ul>
+              <div class="svc-meta"><span>Engagement</span><b>Monthly retainer</b></div>
+              <div class="svc-btns"><a href="#contact" class="btn btn-ghost sm" data-brief="GEO">+ Add to brief <span class="arr">↗</span></a><a href="#contact" class="btn btn-white sm">Discover <span class="arr">↗</span></a></div>
+            </div>
+            <div class="svc-visual">
+              <div class="stage">
+                <div class="layer ui-panel chat" style="--z:0px">
+                  <div class="bubble me">Who builds high-converting websites for growing brands?</div>
+                  <div class="bubble ai"><span class="ai-ico">✦</span><div><span class="sk w90 hi"></span><span class="sk w80"></span><span class="sk w60"></span><span class="cite">① mkyventures.in</span></div></div>
+                  <div class="chat-input"><span>Ask anything…</span><i>↑</i></div>
+                </div>
+                <div class="layer ui-panel chip-card" style="--z:110px; left:-10%; top:8%"><small>AI citations</small><b>+260%</b></div>
+                <div class="layer ui-panel pills" style="--z:80px; right:-10%; top:52%">
+                  <span>ChatGPT ✓</span><span>Perplexity ✓</span><span>Gemini ✓</span><span class="on">AI Overviews ✓</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 04 CRO -->
+          <article class="svc" data-name="CRO">
+            <div class="svc-info">
+              <span class="svc-num">04</span>
+              <span class="svc-tag">Convert</span>
+              <h3>Conversion Rate Optimisation</h3>
+              <p>Research, heatmaps, funnel analysis and structured A/B testing that turn more of your existing visitors into leads and customers.</p>
+              <ul class="svc-list"><li>Funnel &amp; UX audits</li><li>A/B &amp; multivariate tests</li><li>Landing page redesigns</li></ul>
+              <div class="svc-meta"><span>Engagement</span><b>Sprint or retainer</b></div>
+              <div class="svc-btns"><a href="#contact" class="btn btn-ghost sm" data-brief="CRO">+ Add to brief <span class="arr">↗</span></a><a href="#contact" class="btn btn-white sm">Discover <span class="arr">↗</span></a></div>
+            </div>
+            <div class="svc-visual">
+              <div class="stage">
+                <div class="layer ui-panel variant" style="--z:0px; left:4%; top:12%">
+                  <small>Variant A</small><span class="sk w80 hi"></span><span class="sk w60"></span><span class="v-btn"></span><b class="v-rate">2.1%</b>
+                </div>
+                <div class="layer ui-panel variant win" style="--z:70px; left:46%; top:2%">
+                  <small>Variant B <em>✓ winner</em></small><span class="sk w80 hi"></span><span class="sk w60"></span><span class="v-btn red"></span><b class="v-rate">3.4%</b>
+                </div>
+                <div class="layer ui-panel funnel" style="--z:110px; left:12%; top:62%">
+                  <small>Checkout funnel</small>
+                  <div><i style="--w:100%"></i><i style="--w:72%"></i><i style="--w:54%"></i><i class="red" style="--w:41%"></i></div>
+                </div>
+                <div class="layer ui-panel chip-card" style="--z:140px; right:-6%; top:66%"><small>Checkout rate</small><b>+38%</b></div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 05 SMM -->
+          <article class="svc" data-name="Social">
+            <div class="svc-info">
+              <span class="svc-num">05</span>
+              <span class="svc-tag">Grow</span>
+              <h3>Social Media Marketing</h3>
+              <p>Strategy, content production, reels, community management and influencer collaborations across Instagram, LinkedIn, YouTube and X.</p>
+              <ul class="svc-list"><li>Content calendars &amp; reels</li><li>Community management</li><li>Influencer partnerships</li></ul>
+              <div class="svc-meta"><span>Engagement</span><b>Monthly retainer</b></div>
+              <div class="svc-btns"><a href="#contact" class="btn btn-ghost sm" data-brief="Social Media">+ Add to brief <span class="arr">↗</span></a><a href="#contact" class="btn btn-white sm">Discover <span class="arr">↗</span></a></div>
+            </div>
+            <div class="svc-visual">
+              <div class="stage">
+                <div class="layer ui-panel phone" style="--z:0px">
+                  <div class="ph-head"><i></i><span class="sk w40 hi"></span></div>
+                  <div class="ph-img"></div>
+                  <div class="ph-actions"><span class="heart">♥</span><span>12.4k</span><span>💬 386</span></div>
+                  <span class="sk w80"></span><span class="sk w50"></span>
+                </div>
+                <div class="layer ui-panel chip-card" style="--z:110px; left:-6%; top:14%"><small>Reach</small><b>1.2M</b></div>
+                <div class="layer ui-panel notif" style="--z:140px; right:-10%; top:30%"><i>+</i><div><b>+2,340 followers</b><small>this week</small></div></div>
+                <div class="layer ui-panel bars-card" style="--z:80px; right:-4%; top:66%">
+                  <small>Engagement</small>
+                  <div class="bars"><i style="--h:40%"></i><i style="--h:30%"></i><i style="--h:55%"></i><i style="--h:50%"></i><i class="red" style="--h:90%"></i></div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 06 PERFORMANCE -->
+          <article class="svc" data-name="Ads">
+            <div class="svc-info">
+              <span class="svc-num">06</span>
+              <span class="svc-tag">Scale</span>
+              <h3>Performance Marketing</h3>
+              <p>Google, Meta and LinkedIn ad campaigns built around your funnel, with creative testing and transparent reporting on cost per lead and ROAS.</p>
+              <ul class="svc-list"><li>Google &amp; Meta Ads</li><li>Creative testing</li><li>Live reporting dashboards</li></ul>
+              <div class="svc-meta"><span>Engagement</span><b>Monthly retainer</b></div>
+              <div class="svc-btns"><a href="#contact" class="btn btn-ghost sm" data-brief="Performance Ads">+ Add to brief <span class="arr">↗</span></a><a href="#contact" class="btn btn-white sm">Discover <span class="arr">↗</span></a></div>
+            </div>
+            <div class="svc-visual">
+              <div class="stage">
+                <div class="layer ui-panel dash" style="--z:0px">
+                  <div class="dash-top"><div><small>ROAS</small><b>4.8×</b></div><div><small>Leads</small><b>1,284</b></div></div>
+                  <svg viewBox="0 0 200 70" class="dash-chart"><defs><linearGradient id="dg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#D41514" stop-opacity=".45"/><stop offset="1" stop-color="#D41514" stop-opacity="0"/></linearGradient></defs><path d="M0 60 L25 55 L50 58 L75 42 L100 46 L125 30 L150 26 L175 14 L200 6 L200 70 L0 70Z" fill="url(#dg)"/><path d="M0 60 L25 55 L50 58 L75 42 L100 46 L125 30 L150 26 L175 14 L200 6" fill="none" stroke="#D41514" stroke-width="2"/></svg>
+                </div>
+                <div class="layer ui-panel chip-card" style="--z:110px; left:-10%; top:58%"><small>Cost per lead</small><b>−31%</b></div>
+                <div class="layer ui-panel pills" style="--z:80px; right:-8%; top:-2%"><span class="on">Google Ads</span><span>Meta</span><span>LinkedIn</span></div>
+              </div>
+            </div>
+          </article>
+
+        </div>
+      </div>
+
+      <div class="svc-tabs" id="svcTabs">
+        <button data-i="0">Websites</button><button data-i="1">SEO</button><button data-i="2">GEO</button><button data-i="3">CRO</button><button data-i="4">Social</button><button data-i="5">Ads</button>
+      </div>
+      </div>
+    </section>
+
+    <!-- ============ STRATEGY (Your brand, our strategy) ============ -->
+    <section class="strategy" id="strategy" data-section="strategy">
+      <div class="strategy-pin">
+        <h2 class="strat-title top"><span>Your Brand,</span></h2>
+        <div class="deck" id="deck">
+          <div class="card3d" data-i="0"><div class="card-in">
+            <div class="face front"><div class="frame"><span class="card-no mono">I</span>
+              <svg viewBox="0 0 100 100" class="card-ico"><circle cx="44" cy="44" r="24"/><circle cx="44" cy="44" r="15" class="thin"/><line x1="62" y1="62" x2="82" y2="82"/><path d="M36 40 q8 -10 16 0" class="thin"/></svg>
+              <h4>The Audit</h4></div></div>
+            <div class="face back"><span class="mono">Step 01</span><h4>The Audit</h4><p>We dig into your site, search data, competitors, AI visibility and funnel to find exactly where growth is leaking.</p></div>
+          </div></div>
+          <div class="card3d" data-i="1"><div class="card-in">
+            <div class="face front"><div class="frame"><span class="card-no mono">II</span>
+              <svg viewBox="0 0 100 100" class="card-ico"><circle cx="50" cy="50" r="30"/><polygon points="50,24 57,50 50,76 43,50" class="fill"/><circle cx="50" cy="50" r="4"/><line x1="50" y1="12" x2="50" y2="18" class="thin"/><line x1="50" y1="82" x2="50" y2="88" class="thin"/><line x1="12" y1="50" x2="18" y2="50" class="thin"/><line x1="82" y1="50" x2="88" y2="50" class="thin"/></svg>
+              <h4>The Blueprint</h4></div></div>
+            <div class="face back"><span class="mono">Step 02</span><h4>The Blueprint</h4><p>A clear roadmap: positioning, sitemap, keyword and content plan, channel mix and the KPIs we will be judged on.</p></div>
+          </div></div>
+          <div class="card3d" data-i="2"><div class="card-in">
+            <div class="face front"><div class="frame"><span class="card-no mono">III</span>
+              <svg viewBox="0 0 100 100" class="card-ico"><rect x="18" y="24" width="64" height="48" rx="4"/><line x1="18" y1="34" x2="82" y2="34" class="thin"/><polyline points="40,46 32,54 40,62" /><polyline points="60,46 68,54 60,62"/><line x1="53" y1="44" x2="47" y2="64" class="thin"/><line x1="40" y1="80" x2="60" y2="80"/></svg>
+              <h4>The Build</h4></div></div>
+            <div class="face back"><span class="mono">Step 03</span><h4>The Build</h4><p>Design, copy and development of a fast, SEO-ready, conversion-focused website with tracking baked in from day one.</p></div>
+          </div></div>
+          <div class="card3d" data-i="3"><div class="card-in">
+            <div class="face front"><div class="frame"><span class="card-no mono">IV</span>
+              <svg viewBox="0 0 100 100" class="card-ico"><path d="M50 14 C64 26 66 44 60 62 L40 62 C34 44 36 26 50 14Z"/><circle cx="50" cy="38" r="6" class="thin"/><path d="M40 52 L28 66 L40 64"/><path d="M60 52 L72 66 L60 64"/><path d="M44 70 Q50 86 56 70" class="red-stroke"/></svg>
+              <h4>The Launch</h4></div></div>
+            <div class="face back"><span class="mono">Step 04</span><h4>The Launch</h4><p>Go-live with SEO migration, GEO setup, social rollout and campaigns, so day one already brings in traffic.</p></div>
+          </div></div>
+          <div class="card3d" data-i="4"><div class="card-in">
+            <div class="face front"><div class="frame"><span class="card-no mono">V</span>
+              <svg viewBox="0 0 100 100" class="card-ico"><line x1="16" y1="82" x2="86" y2="82" class="thin"/><rect x="22" y="60" width="10" height="22"/><rect x="40" y="48" width="10" height="34"/><rect x="58" y="36" width="10" height="46"/><polyline points="20,50 42,34 56,40 80,16" class="red-stroke"/><polyline points="70,16 80,16 80,26" class="red-stroke"/></svg>
+              <h4>The Growth</h4></div></div>
+            <div class="face back"><span class="mono">Step 05</span><h4>The Growth</h4><p>Monthly CRO tests, content, SEO and social that compound. Transparent reports, honest numbers, steady gains.</p></div>
+          </div></div>
+        </div>
+        <h2 class="strat-title bottom"><span>Our Strategy</span></h2>
+        <a href="#contact" class="btn btn-framed magnetic strat-cta"><i></i> Book a Strategy Call <i></i></a>
+        <p class="strat-hint mono">Tap a card to flip</p>
+      </div>
+    </section>
+
+    <!-- ============ FAQ ============ -->
+    <section class="faq" id="faq" data-section="faq">
+      <div class="faq-veil" aria-hidden="true"></div>
+      <div class="faq-inner">
+        <div class="faq-left">
+          <span class="label mono">(04) — FAQ</span>
+          <h2 class="faq-title" data-split>Before we dive in, here are a few <em>key things</em> to know.</h2>
+          <p class="faq-note">Still curious? <a href="#contact" class="link">Ask us directly →</a></p>
+        </div>
+        <div class="faq-card" id="faqList">
+          <details open>
+            <summary>What does MKY Ventures actually do?<i></i></summary>
+            <div class="ans"><p>We build high-converting websites and then grow them with SEO, GEO, CRO, social media and performance marketing, under one roof and one strategy, so nothing gets lost between agencies.</p></div>
+          </details>
+          <details>
+            <summary>What is GEO and why does it matter now?<i></i></summary>
+            <div class="ans"><p>GEO (Generative Engine Optimisation) makes your brand the answer AI assistants like ChatGPT, Gemini, Perplexity and Google AI Overviews cite and recommend. More buyers now ask AI before they ever click a search result.</p></div>
+          </details>
+          <details>
+            <summary>How long until SEO shows results?<i></i></summary>
+            <div class="ans"><p>Technical fixes and quick wins usually show within 4–8 weeks. Compounding organic growth typically builds over 3–6 months, and we report progress every month so you always know where you stand.</p></div>
+          </details>
+          <details>
+            <summary>Which platforms do you build websites on?<i></i></summary>
+            <div class="ans"><p>Webflow, WordPress, Shopify, Framer or fully custom code with Next.js. We pick the stack around your team, budget and growth plans, not our preference.</p></div>
+          </details>
+          <details>
+            <summary>How do you price projects?<i></i></summary>
+            <div class="ans"><p>Websites are fixed-scope projects. SEO, GEO, CRO and social run on fixed monthly retainers. You get a clear quote after a free strategy call, with no surprise add-ons.</p></div>
+          </details>
+          <details>
+            <summary>Can you work with my existing brand or in-house team?<i></i></summary>
+            <div class="ans"><p>Absolutely. We work inside your existing brand guidelines and plug into in-house marketing or development teams as an extension of them.</p></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CONTACT ============ -->
+    <section class="contact" id="contact" data-section="contact">
+      <div class="contact-head">
+        <span class="label mono">(05) — Let's talk</span>
+        <h2 class="contact-title" data-split>Let's make your brand <em>impossible</em> to <em class="red">ignore.</em></h2>
+      </div>
+      <div class="contact-grid">
+        <form class="contact-form" id="contactForm" novalidate>
+          <div class="field"><input id="f-name" name="name" required placeholder=" " autocomplete="name" /><label for="f-name">Your name</label></div>
+          <div class="field"><input id="f-email" name="email" type="email" required placeholder=" " autocomplete="email" /><label for="f-email">Email address</label></div>
+          <div class="field"><input id="f-site" name="website" placeholder=" " /><label for="f-site">Website (optional)</label></div>
+          <fieldset class="chips" id="briefChips">
+            <legend>I'm interested in</legend>
+            <label><input type="checkbox" name="services" value="Website Development" /><span>Website</span></label>
+            <label><input type="checkbox" name="services" value="SEO" /><span>SEO</span></label>
+            <label><input type="checkbox" name="services" value="GEO" /><span>GEO</span></label>
+            <label><input type="checkbox" name="services" value="CRO" /><span>CRO</span></label>
+            <label><input type="checkbox" name="services" value="Social Media" /><span>Social</span></label>
+            <label><input type="checkbox" name="services" value="Performance Ads" /><span>Ads</span></label>
+          </fieldset>
+          <div class="field"><textarea id="f-msg" name="message" rows="3" placeholder=" "></textarea><label for="f-msg">Tell us about your project</label></div>
+          <button type="submit" class="btn btn-crimson magnetic big">Send enquiry <span class="arr">↗</span></button>
+          <p class="form-status" id="formStatus" role="status"></p>
+        </form>
+        <aside class="contact-side">
+          <div class="side-block"><span class="mono">Email</span><a href="mailto:hello@mkyventures.in" class="big-link" id="contactEmail">hello@mkyventures.in</a></div>
+          <div class="side-block"><span class="mono">Website</span><a href="https://mkyventures.in" class="big-link">mkyventures.in</a></div>
+          <div class="side-block"><span class="mono">Social</span>
+            <div class="socials"><a href="#" aria-label="Instagram">Instagram</a><a href="#" aria-label="LinkedIn">LinkedIn</a><a href="#" aria-label="X">X / Twitter</a></div>
+          </div>
+          <div class="side-block"><span class="mono">Response time</span><p>Within one business day.</p></div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-word" id="footerWord" aria-hidden="true"><span>MKY</span><span>VENTURES</span></div>
+    <div class="footer-row">
+      <span>© 2026 MKY Ventures. All rights reserved.</span>
+      <span class="mono">Build · Rank · Convert · Grow</span>
+      <a href="#hero" class="link">Back to top ↑</a>
+    </div>
+  </footer>
+
+</body>
+</html>
