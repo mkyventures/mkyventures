@@ -169,11 +169,12 @@
     const PETAL_GLSL = `
       uniform float uBloom, uTime, uFlutter;
       vec3 petal(vec2 uv, vec4 a, vec4 b){
+        float L = floor(b.w), sd = fract(b.w);
         float v = uv.y, xn = uv.x * 2.0 - 1.0;
         float e = (v - 0.46) / 0.54; float shape = sqrt(max(0.0, 1.0 - e * e)) * (1.0 - 0.12 * v) * smoothstep(0.0, 0.35, v + 0.08) + 0.03;
         float hw = a.z * 0.5 * shape;
-        float tilt = mix(b.x, b.y, uBloom) + sin(uTime * 1.1 + b.w * 6.2831) * 0.03 * (0.4 + uBloom)
-                   + uFlutter * sin(uTime * 6.0 + b.w * 9.0 + v * 4.0) * 0.16 * v;
+        float tilt = mix(b.x, b.y, uBloom) + sin(uTime * 1.1 + sd * 6.2831) * 0.03 * (0.4 + uBloom)
+                   + uFlutter * sin(uTime * 6.0 + sd * 9.0 + v * 4.0) * 0.16 * v;
         float k = b.z * (0.25 + uBloom * 0.95);
         float s = v * a.y;
         float ang = tilt + k * s;
@@ -181,24 +182,25 @@
                                  : vec3(0.0, (sin(ang) - sin(tilt)) / k, (cos(tilt) - cos(ang)) / k);
         vec3 nOut = vec3(0.0, -sin(ang), cos(ang));
         float cup = a.w * (1.0 - 0.35 * uBloom);
-        vec3 p = sp + vec3(xn * hw, 0.0, 0.07) - nOut * cup * xn * xn * hw
-               + nOut * sin(xn * 7.0 + v * 5.0 + b.w * 20.0) * 0.02 * v * a.z;
+        vec3 p = sp + vec3(xn * hw, -L * 0.03, 0.05 + L * 0.045) - nOut * cup * xn * xn * hw
+               + nOut * sin(xn * 7.0 + v * 5.0 + sd * 20.0) * 0.02 * v * a.z;
         float c = cos(a.x), si = sin(a.x);
         return vec3(p.x * c + p.z * si, p.y, -p.x * si + p.z * c);
       }`;
 
     function petalJS(u, v, a, b, bloom, t, flutter) {
+      const L = Math.floor(b[3]), sd = b[3] - L;
       const xn = u * 2 - 1;
       const e = (v - 0.46) / 0.54, sm = Math.min(1, Math.max(0, (v + 0.08) / 0.35)); const shape = Math.sqrt(Math.max(0, 1 - e * e)) * (1 - 0.12 * v) * (sm * sm * (3 - 2 * sm)) + 0.03;
       const hw = a[2] * 0.5 * shape;
-      const tilt = lerp(b[0], b[1], bloom) + Math.sin(t * 1.1 + b[3] * 6.2831) * 0.03 * (0.4 + bloom)
-                 + flutter * Math.sin(t * 6 + b[3] * 9 + v * 4) * 0.16 * v;
+      const tilt = lerp(b[0], b[1], bloom) + Math.sin(t * 1.1 + sd * 6.2831) * 0.03 * (0.4 + bloom)
+                 + flutter * Math.sin(t * 6 + sd * 9 + v * 4) * 0.16 * v;
       const k = b[2] * (0.25 + bloom * 0.95), s = v * a[1], ang = tilt + k * s;
       const sy = Math.abs(k) < 0.001 ? s * Math.cos(tilt) : (Math.sin(ang) - Math.sin(tilt)) / k;
       const sz = Math.abs(k) < 0.001 ? s * Math.sin(tilt) : (Math.cos(tilt) - Math.cos(ang)) / k;
       const ny = -Math.sin(ang), nz = Math.cos(ang);
       const cup = a[3] * (1 - 0.35 * bloom), cd = cup * xn * xn * hw;
-      const px = xn * hw, py = sy - ny * cd, pz = sz + 0.07 - nz * cd;
+      const px = xn * hw, py = sy - L * 0.03 - ny * cd, pz = sz + 0.05 + L * 0.045 - nz * cd;
       const c = Math.cos(a[0]), si = Math.sin(a[0]);
       return new THREE.Vector3(px * c + pz * si, py, -px * si + pz * c);
     }
@@ -213,7 +215,7 @@
           const ang = (i / L.n) * Math.PI * 2 + li * 0.61 + (Math.random() - 0.5) * 0.12;
           const j = 0.92 + Math.random() * 0.16;
           A.push([ang, L.len * j, L.wid * (0.94 + Math.random() * 0.12), L.cup]);
-          B.push([L.t0, L.t1 + (Math.random() - 0.5) * 0.08, L.curl, Math.random()]);
+          B.push([L.t0, L.t1 + (Math.random() - 0.5) * 0.08, L.curl, li + Math.random() * 0.999]);
         }
       });
       const base = new THREE.PlaneGeometry(1, 1, 10, o.seg || 26);
@@ -241,7 +243,7 @@
             vec3 dv = petal(uv + vec2(0.0, 0.01), aA, aB) - p;
             vec4 mv = modelViewMatrix * vec4(p, 1.0);
             vN = normalize(normalMatrix * cross(du, dv));
-            vView = normalize(-mv.xyz); vUv = uv; vSeed = aB.w;
+            vView = normalize(-mv.xyz); vUv = uv; vSeed = fract(aB.w);
             gl_Position = projectionMatrix * mv;
           }`,
         fragmentShader: `
@@ -331,13 +333,13 @@
     });
     // Second flower (phone section): dense peony-like bloom with stronger pearl sheen
     const flower2 = makeFlower({
-      bloom: 0.8, base: '#2a2b2e', tip: '#f8f7f3', irid: 0.55, lift: -0.35, stamens: 30,
+      bloom: 0.8, base: '#2a2b2e', tip: '#f8f7f3', irid: 0.3, lift: 0.3, stamens: 30,
       layers: [
-        { n: 6, len: 0.62, wid: 0.85, cup: 1.1, t0: 0.05, t1: 0.25, curl: 0.2 },
-        { n: 8, len: 0.82, wid: 0.95, cup: 1.0, t0: 0.12, t1: 0.55, curl: 0.35 },
-        { n: 10, len: 1.0, wid: 1.02, cup: 0.9, t0: 0.2, t1: 0.85, curl: 0.5 },
-        { n: 11, len: 1.18, wid: 1.08, cup: 0.8, t0: 0.3, t1: 1.12, curl: 0.62 },
-        { n: 12, len: 1.32, wid: 1.12, cup: 0.7, t0: 0.42, t1: 1.38, curl: 0.75 }
+        { n: 6, len: 0.62, wid: 0.85, cup: 0.7, t0: 0.05, t1: 0.25, curl: 0.2 },
+        { n: 8, len: 0.82, wid: 0.95, cup: 0.7, t0: 0.12, t1: 0.55, curl: 0.35 },
+        { n: 10, len: 1.0, wid: 1.02, cup: 0.65, t0: 0.2, t1: 0.85, curl: 0.5 },
+        { n: 11, len: 1.18, wid: 1.08, cup: 0.6, t0: 0.3, t1: 1.12, curl: 0.62 },
+        { n: 12, len: 1.32, wid: 1.12, cup: 0.55, t0: 0.42, t1: 1.38, curl: 0.75 }
       ],
       stem: [[0, 0.05, 0], [0.1, -0.8, 0], [0.35, -1.9, 0.1], [0.3, -3.0, 0]],
       leaf: { at: 0.5, ang: -0.9, len: 1.2, wid: 0.46, tilt: 1.05 }
@@ -373,13 +375,13 @@
     const halfH = () => Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
     const halfW = () => halfH() * camera.aspect;
     // place a flower over a DOM box (used for the phone section)
-    function slotState(el, base) {
+    function slotState(el, base, dy = 0) {
       if (!el) return base;
       const r = el.getBoundingClientRect();
       if (!r.width) return base;
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       const s = (r.width / innerWidth) * 2 * halfW() / 3.1;
-      return { x: cx / innerWidth * 2 - 1, y: -(cy / innerHeight * 2 - 1), s, d: base.d, o: base.o };
+      return { x: cx / innerWidth * 2 - 1, y: -(cy / innerHeight * 2 - 1) + dy, s, d: base.d, o: base.o };
     }
     const slotL = $('.sig-slot.left'), slotR = $('.sig-slot.right');
 
@@ -388,7 +390,7 @@
     const STATES = {
       desktop: {
         hero:     { x: 0.44, y: 0.0, s: 1.12, d: 0.3, o: 1.00 },
-        get signal() { return slotState(slotL, sigD); },
+        get signal() { return slotState(slotL, sigD, 0.2); },
         about:    { x: -0.62, y: 0.25, s: 0.62, d: 0.3, o: 0.9 },
         services: { x: 0.70, y: 0.62, s: 0.42, d: 0.26, o: 0.6 },
         strategy: { x: 0.00, y: 0.05, s: 0.70, d: 0.3, o: 0.6 },
@@ -736,7 +738,7 @@
   // Hero parallax out (3D tilt away as you scroll)
   // (desktop only: on phones the hero is taller than the screen, so fading it would hide content still being read)
   gsap.matchMedia().add('(min-width: 861px)', () => {
-    gsap.to('.hero-copy', { yPercent: -25, rotationX: 18, opacity: 0, transformPerspective: 900, transformOrigin: '50% 0%', ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+    gsap.to('.hero-copy', { y: () => -innerHeight * 0.12, opacity: 0, force3D: false, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true, invalidateOnRefresh: true } });
     gsap.to('.ask', { y: 80, opacity: 0, ease: 'none', scrollTrigger: { trigger: '.hero', start: '40% top', end: 'bottom top', scrub: true } });
   });
 
