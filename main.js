@@ -476,6 +476,7 @@
     GL.isClosed = () => bloomCtl.closed;
 
     function resize() {
+      GL.heroHead = null;
       const w = innerWidth, h = innerHeight;
       renderer.setSize(w, h, false);
       camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -566,6 +567,11 @@
       const [fx, fy] = toScreen(tmp.set(group.position.x, group.position.y + 0.3 * cur.s, 0));
       flowerScreen.x = fx; flowerScreen.y = fy;
       flowerScreen.r = (1.7 * cur.s / hW) * innerWidth * 0.5;
+      // remember where the hero bloom sits, so the page line can flow into it
+      if (!GL.heroHead && scrollY < 4 && intro > 0.98 && !GL.isClosed()) {
+        GL.heroHead = { x: fx, y: fy, r: flowerScreen.r };
+        dispatchEvent(new Event('heroflower'));
+      }
       const near = clamp(1 - Math.hypot(mouse.px - fx, mouse.py - fy) / (flowerScreen.r * 1.6), 0, 1);
 
       // bloom: opens toward the cursor, click toggles bud / bloom
@@ -585,7 +591,7 @@
       if (s2 > 0.01) {
         const desk = innerWidth >= 860;
         // desktop: the right flower floats up into the top-right corner
-        const st = slotState(slotR, { x: 0.62, y: 0, s: 0.5, d: 0.3, o: 1 }, desk ? 0.62 : 0, desk ? 0.14 : 0);
+        const st = slotState(slotR, { x: 0.62, y: 0, s: 0.5, d: 0.3, o: 1 }, desk ? 0.4 : 0, desk ? 0.14 : 0);
         group2.position.set(st.x * hW, st.y * hH + Math.sin(t * 0.6 + 1) * 0.04, 0);
         group2.scale.setScalar(st.s);
         spin2.rotation.set(0.5 - mouse.sy * 0.2, -0.3 + mouse.sx * 0.4, 0.1);
@@ -756,13 +762,6 @@
   gsap.matchMedia().add('(min-width: 861px)', () => {
     gsap.to('.hero-copy', { y: () => -innerHeight * 0.12, opacity: 0, force3D: false, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true, invalidateOnRefresh: true } });
     gsap.to('.ask', { y: 80, opacity: 0, ease: 'none', scrollTrigger: { trigger: '.hero', start: '40% top', end: 'bottom top', scrub: true } });
-  });
-
-  // Marquee 3D skew with scroll velocity
-  const mq = $('.marquee-track');
-  ScrollTrigger.create({
-    trigger: '.marquee', start: 'top bottom', end: 'bottom top',
-    onUpdate: self => { const v = clamp(self.getVelocity() / 300, -12, 12); gsap.to(mq, { skewX: -v, duration: 0.5, overwrite: true }); }
   });
 
   // About — word-by-word fill
@@ -1066,6 +1065,67 @@
       el.addEventListener('pointerleave', () => gsap.to(el, { x: 0, y: 0, duration: 1, ease: 'elastic.out(1, .4)' }));
     });
   }
+
+  /* ---------- One crimson line flowing down the whole page, drawn as you scroll ---------- */
+  (function flowLine() {
+    const svg = $('#flowLine'); if (!svg) return;
+    const main = svg.parentElement, path = $('.flow-path', svg), ghost = $('.flow-ghost', svg), head = $('.flow-head', svg);
+    let len = 1, table = [];
+
+    function build() {
+      const W = main.clientWidth, H = main.scrollHeight, vh = innerHeight, mob = innerWidth < 861;
+      svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      // where the hero bloom sits (measured from the 3D scene once it has opened)
+      const top = main.getBoundingClientRect().top + scrollY;
+      const hh = GL.heroHead || (mob ? { x: W * 0.5, y: vh * 0.2, r: W * 0.3 } : { x: W * 0.72, y: vh * 0.48, r: W * 0.17 });
+      const hx = hh.x, hy = hh.y - top, r = hh.r;
+      const sx = W * (mob ? 0.14 : 0.13);
+      // the line sinks into the bloom, runs hidden down the stem, and leaves from its tip
+      const ex = hx, ey = mob ? vh * 0.98 : Math.min(hy + r * 1.75, vh);
+      let d = `M${sx},-10 C${sx},${hy * 0.8} ${hx - (hx - sx) * 0.6},${hy} ${hx},${hy} L${ex},${ey}`;
+      // then long, even S-curves from side to side down the rest of the page
+      let px = ex, py = ey, i = 0;
+      const step = vh * (mob ? 0.85 : 1.05);
+      while (py < H - vh * 0.25) {
+        const ny = Math.min(py + step, H - 10);
+        const nx = W * ((i % 2 ? 0.86 : 0.12) + Math.sin(i * 1.7) * 0.03);
+        const k = (ny - py) * 0.55;
+        d += ` C${px},${py + k} ${nx},${ny - k} ${nx},${ny}`;
+        px = nx; py = ny; i++;
+      }
+      path.setAttribute('d', d); ghost.setAttribute('d', d);
+      // soft hole around the flower head and stem, so the line melts into it
+      const hole = $('#flowHole');
+      if (hole) {
+        const t0 = hy - r * 1.05, t1 = ey + vh * 0.02;
+        hole.setAttribute('cx', hx); hole.setAttribute('cy', (t0 + t1) / 2);
+        hole.setAttribute('rx', r * 1.1); hole.setAttribute('ry', (t1 - t0) / 2);
+        $('#flowMaskRect').setAttribute('width', W); $('#flowMaskRect').setAttribute('height', H);
+      }
+      len = path.getTotalLength();
+      path.style.strokeDasharray = len;
+      table = [];
+      for (let s = 0; s <= 400; s++) { const l = len * s / 400; table.push([l, path.getPointAtLength(l).y]); }
+      update();
+    }
+
+    // draw the line down to just below the middle of the screen
+    function update() {
+      if (!table.length) return;
+      const target = scrollY - main.offsetTop + innerHeight * 0.62;
+      let l = len;
+      for (let k = 0; k < table.length; k++) if (table[k][1] > target) { l = table[k][0]; break; }
+      path.style.strokeDashoffset = reduced ? 0 : len - l;
+      const p = path.getPointAtLength(reduced ? len : l);
+      head.setAttribute('cx', p.x); head.setAttribute('cy', p.y);
+    }
+
+    addEventListener('scroll', update, { passive: true });
+    ScrollTrigger.addEventListener('refresh', build);
+    addEventListener('heroflower', build);
+    addEventListener('resize', () => requestAnimationFrame(build));
+    build();
+  })();
 
   addEventListener('load', () => ScrollTrigger.refresh());
   document.fonts && document.fonts.ready.then(() => ScrollTrigger.refresh());

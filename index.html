@@ -118,6 +118,13 @@
   </div>
 
   <main>
+    <svg class="flow-line" id="flowLine" aria-hidden="true">
+      <defs>
+        <radialGradient id="flowHoleGrad"><stop offset="0" stop-color="#000"/><stop offset=".62" stop-color="#000"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+        <mask id="flowMask" maskUnits="userSpaceOnUse"><rect id="flowMaskRect" x="0" y="0" width="100%" height="100%" fill="#fff"/><ellipse id="flowHole" fill="url(#flowHoleGrad)"/></mask>
+      </defs>
+      <g mask="url(#flowMask)"><path class="flow-ghost"/><path class="flow-path"/><circle class="flow-head" r="4.5"/></g>
+    </svg>
 
     <!-- ============ HERO + STATS ============ -->
     <section class="hero" id="hero" data-section="hero">
@@ -191,12 +198,6 @@
       </div>
     </section>
 
-    <div class="marquee" aria-hidden="true">
-      <div class="marquee-track">
-        <span>Website Development</span><i>✦</i><span>Search Engine Optimisation</span><i>✦</i><span>Generative Engine Optimisation</span><i>✦</i><span>Conversion Rate Optimisation</span><i>✦</i><span>Social Media Marketing</span><i>✦</i><span>Performance Ads</span><i>✦</i>
-        <span>Website Development</span><i>✦</i><span>Search Engine Optimisation</span><i>✦</i><span>Generative Engine Optimisation</span><i>✦</i><span>Conversion Rate Optimisation</span><i>✦</i><span>Social Media Marketing</span><i>✦</i><span>Performance Ads</span><i>✦</i>
-      </div>
-    </div>
 
     <!-- ============ ABOUT ============ -->
     <section class="about" id="about" data-section="about">
