@@ -883,3 +883,17 @@ em.red, .logo span, .loader-word .dot, .marquee i, .svc-tag, .strat-title.bottom
   .plan-end { margin: 0 var(--pad); }
   .m-gauge b { font-size: 28px; }
 }
+
+/* loader v2: letters rise in from CSS right away; one smooth fade-out, no panel seams */
+.loader { will-change: opacity; }
+.loader-panels { display: block; }
+.loader-panels span { display: none; }
+.loader-panels { background: var(--charcoal); }
+.loader-word span { transform: translateY(105%); opacity: 0; animation: lwIn 1.3s cubic-bezier(.16, 1, .3, 1) forwards; }
+.loader-word span:nth-child(1) { animation-delay: .1s; }
+.loader-word span:nth-child(2) { animation-delay: .18s; }
+.loader-word span:nth-child(3) { animation-delay: .26s; }
+.loader-word span:nth-child(4) { animation-delay: .34s; }
+.loader-word { overflow: hidden; padding-bottom: .04em; }
+@keyframes lwIn { to { transform: translateY(0); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .loader-word span { animation: none; transform: none; opacity: 1; } }

@@ -683,14 +683,14 @@
 
     const p = { v: 0 };
     const tl = gsap.timeline();
-    tl.to('.loader-word span', { y: 0, yPercent: 0, rotationX: 0, opacity: 1, force3D: true, duration: 1.6, stagger: 0.12, ease: 'expo.out' }, 0.25)
-      .to(p, { v: 100, duration: reduced ? 0.4 : 4.2, ease: 'power1.inOut', onUpdate: () => { bar.style.transform = `scaleX(${p.v / 100})`; } }, 0.3)
+    // the logo letters rise in with CSS as soon as the page paints (no waiting for scripts);
+    // here we only run the bar and one soft, single-piece fade into the site
+    tl.to(p, { v: 100, duration: reduced ? 0.4 : 2.6, ease: 'power2.inOut', onUpdate: () => { bar.style.transform = `scaleX(${p.v / 100})`; } }, 0)
       .add(() => clearInterval(cyc))
-      // the logo dissolves softly instead of flipping away
-      .to('.loader-word', { opacity: 0, scale: 1.04, yPercent: -4, force3D: true, duration: 1.3, ease: 'power2.inOut' }, '+=0.2')
-      .to(['.loader-top', '.loader-bottom', '.loader-bar'], { opacity: 0, duration: 1.2, ease: 'power2.inOut' }, '<')
-      .to('.loader-panels span', { yPercent: -100, force3D: true, duration: 1.4, stagger: 0.08, ease: 'expo.inOut' }, '-=0.4')
-      .add(() => done(), '-=1.1')
+      .to('.loader-word', { opacity: 0, y: -24, force3D: true, duration: 0.9, ease: 'power2.inOut' }, '+=0.15')
+      .to(['.loader-top', '.loader-bottom', '.loader-bar'], { opacity: 0, duration: 0.7, ease: 'power2.inOut' }, '<')
+      .add(() => done(), '-=0.35')
+      .to(loader, { opacity: 0, duration: 1.1, ease: 'power2.inOut' }, '<')
       .add(() => loader.remove());
   }
 
