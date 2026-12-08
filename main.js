@@ -375,13 +375,13 @@
     const halfH = () => Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
     const halfW = () => halfH() * camera.aspect;
     // place a flower over a DOM box (used for the phone section)
-    function slotState(el, base, dy = 0) {
+    function slotState(el, base, dy = 0, dx = 0) {
       if (!el) return base;
       const r = el.getBoundingClientRect();
       if (!r.width) return base;
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       const s = (r.width / innerWidth) * 2 * halfW() / 3.1;
-      return { x: cx / innerWidth * 2 - 1, y: -(cy / innerHeight * 2 - 1) + dy, s, d: base.d, o: base.o };
+      return { x: cx / innerWidth * 2 - 1 + dx, y: -(cy / innerHeight * 2 - 1) + dy, s, d: base.d, o: base.o };
     }
     const slotL = $('.sig-slot.left'), slotR = $('.sig-slot.right');
 
@@ -569,7 +569,9 @@
       // second flower rides along the right slot of the phone section
       const s2 = GL.sig.v;
       if (s2 > 0.01) {
-        const st = slotState(slotR, { x: 0.62, y: 0, s: 0.5, d: 0.3, o: 1 });
+        const desk = innerWidth >= 860;
+        // desktop: the right flower floats up into the top-right corner
+        const st = slotState(slotR, { x: 0.62, y: 0, s: 0.5, d: 0.3, o: 1 }, desk ? 0.62 : 0, desk ? 0.14 : 0);
         group2.position.set(st.x * hW, st.y * hH + Math.sin(t * 0.6 + 1) * 0.04, 0);
         group2.scale.setScalar(st.s);
         spin2.rotation.set(0.5 - mouse.sy * 0.2, -0.3 + mouse.sx * 0.4, 0.1);
