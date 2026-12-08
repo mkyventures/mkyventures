@@ -541,11 +541,15 @@
 
     const clock = new THREE.Clock();
     let visible = true;
+    let warm = 0; // render a few frames up front so shaders compile, then rest while the loader covers the page
     document.addEventListener('visibilitychange', () => { visible = !document.hidden; });
 
     function frame() {
       requestAnimationFrame(frame);
       if (!visible) return;
+      if (document.body.classList.contains('is-loading') && warm > 3) return;
+      warm++;
+      if (warm === 1) renderer.compile(scene, camera);
       const t = clock.getElapsedTime();
       const k = reduced ? 1 : 0.05;
       const tgt = targetState();
@@ -679,13 +683,13 @@
 
     const p = { v: 0 };
     const tl = gsap.timeline();
-    tl.to('.loader-word span', { y: 0, yPercent: 0, rotationX: 0, opacity: 1, duration: 1.8, stagger: 0.16, ease: 'expo.out' }, 0.2)
-      .to(p, { v: 100, duration: reduced ? 0.4 : 4.2, ease: 'power1.inOut', onUpdate: () => { bar.style.width = p.v + '%'; } }, 0.3)
+    tl.to('.loader-word span', { y: 0, yPercent: 0, rotationX: 0, opacity: 1, force3D: true, duration: 1.6, stagger: 0.12, ease: 'expo.out' }, 0.25)
+      .to(p, { v: 100, duration: reduced ? 0.4 : 4.2, ease: 'power1.inOut', onUpdate: () => { bar.style.transform = `scaleX(${p.v / 100})`; } }, 0.3)
       .add(() => clearInterval(cyc))
       // the logo dissolves softly instead of flipping away
-      .to('.loader-word', { opacity: 0, scale: 1.06, filter: 'blur(14px)', letterSpacing: '0.04em', duration: 1.6, ease: 'power2.inOut' }, '+=0.3')
+      .to('.loader-word', { opacity: 0, scale: 1.04, yPercent: -4, force3D: true, duration: 1.3, ease: 'power2.inOut' }, '+=0.2')
       .to(['.loader-top', '.loader-bottom', '.loader-bar'], { opacity: 0, duration: 1.2, ease: 'power2.inOut' }, '<')
-      .to('.loader-panels span', { scaleY: 0, rotationX: -25, duration: 1.6, stagger: 0.1, ease: 'expo.inOut' }, '-=0.4')
+      .to('.loader-panels span', { yPercent: -100, force3D: true, duration: 1.4, stagger: 0.08, ease: 'expo.inOut' }, '-=0.4')
       .add(() => done(), '-=1.1')
       .add(() => loader.remove());
   }
@@ -769,11 +773,43 @@
     opacity: 1, stagger: 0.08, ease: 'none',
     scrollTrigger: { trigger: '#aboutStatement', start: 'top 78%', end: 'bottom 45%', scrub: true }
   });
-  gsap.from('.pillar', {
-    y: 120, rotationX: -40, rotationY: (i) => (i - 1.5) * 10, opacity: 0, transformOrigin: '50% 100%',
-    duration: 1.4, ease: 'expo.out', stagger: 0.1,
-    scrollTrigger: { trigger: '.about-grid', start: 'top 85%' }
-  });
+  /* ---------- The 90-day plan: scroll timeline ---------- */
+  (function plan() {
+    const track = $('#planTrack'); if (!track) return;
+    const steps = $$('.plan-step', track);
+    const mob = () => innerWidth < 861;
+
+    // head copy rises in
+    gsap.from('.plan-head > *', { y: 50, opacity: 0, duration: 1.2, ease: 'expo.out', stagger: 0.1, scrollTrigger: { trigger: '.plan-head', start: 'top 80%' } });
+
+    // the centre line fills crimson as you move down the plan
+    gsap.to('.plan-line i', { scaleY: 1, ease: 'none', scrollTrigger: { trigger: track, start: 'top 55%', end: 'bottom 55%', scrub: true } });
+
+    steps.forEach(step => {
+      const card = $('.plan-card', step), inner = $('.pc-in', step), copy = $('.plan-copy', step);
+      // week marker lights up while its step is in the middle of the screen
+      ScrollTrigger.create({ trigger: step, start: 'top 55%', end: 'bottom 55%', toggleClass: 'on' });
+      if (reduced) { gsap.set(inner, { clipPath: 'inset(0% 0% 0% 0% round 16px)' }); return; }
+      // the screen opens up from a smaller frame as it arrives
+      gsap.fromTo(inner, { clipPath: 'inset(10% 10% 10% 10% round 16px)' }, {
+        clipPath: 'inset(0% 0% 0% 0% round 16px)', ease: 'none',
+        scrollTrigger: { trigger: step, start: 'top 90%', end: 'top 25%', scrub: true }
+      });
+      // copy fades and slides in
+      gsap.from(copy.children, { y: 40, opacity: 0, duration: 1, ease: 'expo.out', stagger: 0.08, scrollTrigger: { trigger: step, start: 'top 45%' } });
+      // everything drifts at its own speed, like layers of depth
+      [card, ...$$('.plan-tile', step)].forEach(el => {
+        const sp = parseFloat(el.dataset.speed || 1) * (el === card ? 0.4 : 1);
+        gsap.fromTo(el, { y: () => (mob() ? 30 : 160) * sp }, {
+          y: () => (mob() ? -30 : -160) * sp, ease: 'none',
+          scrollTrigger: { trigger: step, start: 'top bottom', end: 'bottom top', scrub: true, invalidateOnRefresh: true }
+        });
+      });
+    });
+
+    // closing statement rises line by line
+    gsap.from('.plan-big .pl > span', { yPercent: 105, duration: 1.2, ease: 'expo.out', stagger: 0.12, scrollTrigger: { trigger: '.plan-end', start: 'top 85%' } });
+  })();
 
   // Tilt cards (about pillars + FAQ card)
   if (finePointer) {
