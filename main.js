@@ -76,7 +76,7 @@
   /* =========================================================
      WebGL — morphing data-orb that travels through the page
      ========================================================= */
-  const GL = { ok: false, intro: { s: 0 } };
+  const GL = { ok: false, intro: { s: 0 }, fade: { v: 1 }, back: 0 };
   (function initGL() {
     if (!window.THREE) return;
     const THREE = window.THREE;
@@ -218,6 +218,7 @@
     const STATES = {
       desktop: {
         hero:     { x: 0.36, y: 0.00, s: 0.90, d: 0.24, o: 1.00 },
+        signal:   { x: -0.62, y: 0.02, s: 0.60, d: 0.32, o: 1.00 },
         about:    { x: -0.62, y: 0.25, s: 0.62, d: 0.48, o: 0.85 },
         services: { x: 0.70, y: 0.62, s: 0.42, d: 0.26, o: 0.45 },
         strategy: { x: 0.00, y: 0.05, s: 0.70, d: 0.55, o: 0.55 },
@@ -226,6 +227,7 @@
       },
       mobile: {
         hero:     { x: 0.00, y: 0.44, s: 0.60, d: 0.26, o: 1.00 },
+        signal:   { x: 0.80, y: 0.72, s: 0.30, d: 0.32, o: 0.70 },
         about:    { x: 0.95, y: -0.80, s: 0.32, d: 0.45, o: 0.40 },
         services: { x: -0.95, y: -0.80, s: 0.30, d: 0.26, o: 0.35 },
         strategy: { x: 0.00, y: 0.10, s: 0.45, d: 0.55, o: 0.45 },
@@ -337,7 +339,8 @@
       group.position.set(cur.x * halfW, cur.y * halfH + Math.sin(t * 0.6) * 0.06, 0);
       group.scale.setScalar(cur.s * intro);
       uniforms.uDistort.value = cur.d;
-      uniforms.uOpacity.value = cur.o;
+      const F = Math.max(GL.fade.v, GL.back);
+      uniforms.uOpacity.value = cur.o * F;
       uniforms.uTime.value = reduced ? 0 : t;
       uniforms.uMouse.value.set(mouse.sx, mouse.sy);
 
@@ -345,9 +348,9 @@
       spin.rotation.x = -mouse.sy * 0.25;
       blob.rotation.y = t * 0.08;
       shell.rotation.y = -t * 0.05; shell.rotation.z = t * 0.02;
-      shell.material.opacity = 0.55 * cur.o;
+      shell.material.opacity = 0.55 * cur.o * F;
       ring.rotation.z = t * 0.15; ring2.rotation.z = -t * 0.1;
-      ring.material.opacity = 0.85 * cur.o; ring2.material.opacity = 0.45 * cur.o;
+      ring.material.opacity = 0.85 * cur.o * F; ring2.material.opacity = 0.45 * cur.o * F; sat.visible = F > 0.05;
       const a = t * 0.6;
       sat.position.set(Math.cos(a) * 2.55, Math.sin(a) * 2.55, 0).applyEuler(ring.rotation);
 
@@ -527,6 +530,53 @@
       el.addEventListener('pointerleave', () => gsap.to(el, { rotationX: 0, rotationY: 0, duration: 1, ease: 'elastic.out(1, .5)' }));
     });
   }
+
+  /* ---------- Signal: phone chat types itself out on scroll ---------- */
+  (function signal() {
+    const sec = $('#signal'); if (!sec) return;
+    const answer = $('.chat-a', sec);
+    splitWords(answer, w => { const s = document.createElement('span'); s.className = 'cw'; s.textContent = w; return s; });
+    const words = $$('.cw', answer);
+    if (reduced) { words.forEach(w => { w.style.opacity = 1; }); return; }
+    sec.classList.add('is-anim');
+    const stage = $('.signal-stage', sec), phone = $('.sig-phone', sec), q = $('.chat-q', sec), dots = $('.chat-dots', sec);
+    const react = $('.chat-react', sec), scroller = $('.chat-scroll', sec), body = $('.phone-body', sec), obj = $('.sig-obj', sec);
+    const lines = $$('.sig-big .ln > span', sec), side = $$('.sig-side p', sec);
+    const overflow = () => Math.max(0, scroller.scrollHeight - body.clientHeight + 40);
+
+    gsap.set(q, { opacity: 0, y: 16, scale: 0.94, transformOrigin: '100% 100%' });
+    gsap.set(dots, { opacity: 0 });
+    gsap.set(react, { opacity: 0, y: 8 });
+    gsap.set(lines, { yPercent: 110 });
+    gsap.set(side, { opacity: 0, y: 30 });
+
+    const tl = gsap.timeline({
+      defaults: { ease: 'none' },
+      scrollTrigger: {
+        trigger: sec, start: 'top top', pin: $('.signal-pin', sec), scrub: 0.6, invalidateOnRefresh: true,
+        end: () => '+=' + Math.round(innerHeight * (innerWidth < 861 ? 3.2 : 3.6))
+      }
+    });
+    tl.fromTo(phone, { y: 140, rotationX: 24, opacity: 0, transformPerspective: 1200 }, { y: 0, rotationX: 0, opacity: 1, duration: 1, ease: 'power2.out' }, 0);
+    if (obj) tl.fromTo(obj, { opacity: 0, scale: 0.8, x: 60 }, { opacity: 1, scale: 1, x: 0, duration: 1, ease: 'power2.out' }, 0.2);
+    tl.to(q, { opacity: 1, y: 0, scale: 1, duration: 0.4, ease: 'back.out(2)' }, 1)
+      .to(dots, { opacity: 1, duration: 0.2 }, 1.3)
+      .to(dots, { opacity: 0, height: 0, marginTop: 0, marginBottom: 0, duration: 0.2 }, 1.9)
+      .to(words, { opacity: 1, duration: 0.25, stagger: { each: 4 / words.length } }, 2)
+      .to(scroller, { y: () => -overflow(), duration: 4 }, 2.3)
+      .to(react, { opacity: 1, y: 0, duration: 0.3 }, 6.3)
+      .to(stage, { filter: 'blur(18px)', opacity: 0, scale: 0.94, duration: 1.2 }, 7.1)
+      .to(GL.fade, { v: 0, duration: 1.2 }, 7.1)
+      .to(lines, { yPercent: 0, duration: 0.8, stagger: 0.12, ease: 'power3.out' }, 7.8)
+      .to(side, { opacity: 1, y: 0, duration: 0.7, stagger: 0.2, ease: 'power2.out' }, 8.3)
+      .to({}, { duration: 0.8 });
+
+    // bring the orb back as the next section arrives
+    ScrollTrigger.create({
+      trigger: '#about', start: 'top bottom', end: 'top 40%',
+      onUpdate: self => { GL.back = self.progress; }, onLeaveBack: () => { GL.back = 0; }
+    });
+  })();
 
   /* ---------- Services: pinned horizontal 3D carousel ---------- */
   const mm = gsap.matchMedia();
