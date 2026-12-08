@@ -668,3 +668,100 @@ body { font-size: 17.5px; }
 .faq-card { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(196,196,196,.94); transform: translateZ(0); }
 .faq-card summary i { transition: transform .45s var(--ease), background .25s, border-color .25s; }
 .ans { will-change: height; }
+
+/* =========================================================
+   Laser crimson accent layer (#D41514)
+   ========================================================= */
+:root { --neon: #D41514; --neon-glow: rgba(212, 21, 20, .55); }
+::selection { background: var(--neon); color: #fff; }
+em.red { color: var(--neon); text-shadow: 0 0 18px var(--neon-glow); }
+.logo span, .loader-word .dot { color: var(--neon); text-shadow: 0 0 22px var(--neon-glow); }
+.loader-bar i { background: var(--neon); box-shadow: 0 0 20px var(--neon); }
+.cursor-dot { background: var(--neon); box-shadow: 0 0 10px var(--neon); }
+.cursor.is-hover { border-color: var(--neon); background: rgba(212, 21, 20, .12); }
+.cursor.has-label { background: var(--neon); border-color: var(--neon); box-shadow: 0 0 30px var(--neon-glow); }
+.pulse { background: var(--neon); box-shadow: 0 0 0 0 var(--neon-glow), 0 0 10px var(--neon); }
+.caret { background: var(--neon); }
+.scroll-hint span { background: linear-gradient(var(--neon), transparent); }
+.nav-links a::after { background: var(--neon); height: 2px; }
+.mobile-menu a:hover, .link:hover, .socials a:hover { color: var(--neon); }
+.rail a.active i { background: var(--neon); box-shadow: 0 0 8px var(--neon); }
+.marquee i { color: var(--neon); text-shadow: 0 0 14px var(--neon-glow); }
+.btn-crimson:hover, .btn-framed:hover { background: var(--neon); box-shadow: 0 14px 50px -6px var(--neon-glow); }
+.btn-crimson .arr, .nav-cta .arr { color: var(--neon); }
+.btn-crimson:hover .arr { color: #fff; }
+.ask-send { background: var(--neon); color: #fff; box-shadow: 0 6px 22px -4px var(--neon-glow); }
+.anno-lines circle { fill: var(--neon); }
+.sig-annos .anno-lines circle.ring { stroke: rgba(212, 21, 20, .7); }
+.anno-box b { color: #000; }
+.anno-box { border-left: 2px solid var(--neon); }
+.svc-tag { color: var(--neon); }
+.svc-tabs button::after { background: linear-gradient(90deg, var(--neon), #ff4a3d); box-shadow: 0 0 10px var(--neon-glow); }
+.bars i.red, .funnel i.red, .v-btn.red, .kw span.on, .pills span.on, .notif i, .ab span.on::after { background: var(--neon); border-color: var(--neon); }
+.ring-card .val, .spark path { stroke: var(--neon); }
+.heart, .ai-ico, .variant em { color: var(--neon); }
+.ui-btn { background: var(--neon); box-shadow: 0 6px 20px -4px var(--neon-glow); }
+.strat-title.bottom { color: var(--neon); text-shadow: 0 0 40px var(--neon-glow); }
+.strat-kicker { border-color: var(--neon); }
+.card-ico .fill { fill: var(--neon); stroke: var(--neon); }
+.face.back { border-color: var(--neon); box-shadow: 0 30px 60px -20px var(--neon-glow); }
+.face.back .mono { color: var(--neon); }
+.faq-card details.is-open summary i { background: var(--neon); border-color: var(--neon); box-shadow: 0 0 14px var(--neon-glow); }
+.faq-note .link { border-bottom-color: var(--neon); }
+.field input:focus, .field textarea:focus { border-color: var(--neon); }
+.chips input:checked + span { background: var(--neon); border-color: var(--neon); }
+.chat-a .cw { transition: color .3s; }
+.phone-input b { background: var(--neon); color: #fff; }
+.sig-big .ln:last-child > span { color: var(--neon); text-shadow: 0 0 30px var(--neon-glow); }
+
+/* ---------- No pink text: writing stays black (pink only on non-text details) ---------- */
+em.red, .logo span, .loader-word .dot, .marquee i, .svc-tag, .strat-title.bottom,
+.sig-big .ln:last-child > span, .face.back .mono, .heart, .ai-ico, .variant em,
+.mobile-menu a:hover, .link:hover, .socials a:hover,
+.btn-crimson .arr, .nav-cta .arr { color: #0D0E11; text-shadow: none; }
+.btn-crimson:hover .arr { color: #fff; }
+
+/* ==========================================================
+   Black glass + laser crimson glow (helmet-style lighting)
+   ========================================================== */
+.btn-crimson, .btn-framed, .nav-cta, .ask-send, .ui-btn {
+  background:
+    radial-gradient(120% 130% at 50% 125%, rgba(212, 21, 20, .75), rgba(212, 21, 20, 0) 58%),
+    linear-gradient(180deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, 0) 42%),
+    #08090B;
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .28),
+    inset 0 -1px 0 rgba(212, 21, 20, .7),
+    0 0 0 1px rgba(212, 21, 20, .35),
+    0 12px 34px -10px rgba(212, 21, 20, .65);
+  transition: box-shadow .45s ease, background .45s ease, transform .45s ease;
+}
+.btn-crimson:hover, .btn-framed:hover, .nav-cta:hover, .ask-send:hover, .ui-btn:hover {
+  background:
+    radial-gradient(130% 150% at 50% 120%, rgba(212, 21, 20, 1), rgba(212, 21, 20, 0) 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, 0) 45%),
+    #0B0C0E;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .32),
+    inset 0 -2px 6px rgba(212, 21, 20, .8),
+    0 0 0 1px rgba(212, 21, 20, .6),
+    0 18px 50px -8px rgba(212, 21, 20, .85);
+}
+.btn-crimson .arr, .nav-cta .arr, .btn-crimson:hover .arr { color: #fff; }
+
+/* phone: black glass with a red edge light */
+.sig-phone {
+  background: radial-gradient(90% 50% at 50% 105%, rgba(212, 21, 20, .28), transparent 70%), #08090B;
+  box-shadow: 0 0 0 1.5px #2a0b0b, 0 0 0 7px #111214, 0 0 0 8px rgba(212, 21, 20, .35),
+    0 0 60px -6px rgba(212, 21, 20, .45), 0 50px 90px -30px rgba(0, 0, 0, .55);
+}
+
+/* flipped 10-day cards: black glass back with inner red glow */
+.face.back {
+  background: radial-gradient(110% 70% at 50% 115%, rgba(212, 21, 20, .55), transparent 65%),
+    linear-gradient(165deg, #1a1b1f, #07080A 60%);
+  color: #EDEDEA; border-color: rgba(212, 21, 20, .7);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 0 40px -10px rgba(212, 21, 20, .6), 0 30px 60px -20px rgba(0, 0, 0, .5);
+}
+.face.back h4, .face.back p, .face.back .mono { color: #EDEDEA; }

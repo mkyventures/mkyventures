@@ -120,7 +120,7 @@
     const uniforms = {
       uTime: { value: 0 }, uDistort: { value: 0.32 }, uFreq: { value: 0.75 },
       uOpacity: { value: 1 }, uMouse: { value: new THREE.Vector2() },
-      uSteel: { value: new THREE.Color('#B8B8B8') }, uCrimson: { value: new THREE.Color('#FFFFFF') }, uDark: { value: new THREE.Color('#050506') }
+      uSteel: { value: new THREE.Color('#B8B8B8') }, uCrimson: { value: new THREE.Color('#D41514') }, uDark: { value: new THREE.Color('#050506') }
     };
 
     const blobMat = new THREE.ShaderMaterial({
@@ -156,8 +156,8 @@
           vec3 L1 = normalize(vec3(-0.6, 0.8, 0.7));
           float d1 = max(dot(vN, L1), 0.0);
           float spec = pow(max(dot(vN, normalize(L1 + vView)), 0.0), 60.0);
-          vec3 col = mix(uDark, uSteel, 0.04 + d1*0.38) + uCrimson * (fres * 0.95 + spec * 0.85);
-          gl_FragColor = vec4(vec3(dot(col, vec3(0.299, 0.587, 0.114))), uOpacity);
+          vec3 col = mix(uDark, uSteel, 0.02 + d1*0.2) + uCrimson * (fres * 1.1 + 0.25) + vec3(1.0) * spec * 0.9;
+          gl_FragColor = vec4(col, uOpacity);
         }`
     });
 
@@ -229,7 +229,7 @@
       geo.instanceCount = A.length;
       const fu = {
         uBloom: { value: o.bloom }, uTime: uniforms.uTime, uFlutter: { value: 0 }, uOpacity: { value: 1 },
-        uBase: { value: new THREE.Color(o.base) }, uTip: { value: new THREE.Color(o.tip) }, uIrid: { value: o.irid }
+        uBase: { value: new THREE.Color(o.base) }, uTip: { value: new THREE.Color(o.tip) }, uIrid: { value: o.irid }, uRed: { value: new THREE.Color('#D41514') }
       };
       const mat = new THREE.ShaderMaterial({
         uniforms: fu, side: THREE.DoubleSide, transparent: true,
@@ -247,24 +247,38 @@
             gl_Position = projectionMatrix * mv;
           }`,
         fragmentShader: `
-          uniform vec3 uBase, uTip; uniform float uIrid, uOpacity;
+          uniform vec3 uBase, uTip, uRed; uniform float uIrid, uOpacity;
           varying vec2 vUv; varying vec3 vN; varying vec3 vView; varying float vSeed;
           void main(){
             vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
             vec3 V = normalize(vView);
+            // glossy black chrome lit by a crimson light from inside the bloom
             float ndv = abs(dot(N, V));
             vec3 L1 = normalize(vec3(-0.5, 0.9, 0.8)), L2 = normalize(vec3(0.8, -0.2, 0.5));
-            float d = max(dot(N, L1), 0.0) * 0.75 + max(dot(N, L2), 0.0) * 0.25 + 0.22;
-            float back = pow(max(dot(-N, L1), 0.0), 2.0) * 0.35 * vUv.y;
-            float spec = pow(max(dot(N, normalize(L1 + V)), 0.0), 48.0);
+            float d = max(dot(N, L1), 0.0) * 0.6 + max(dot(N, L2), 0.0) * 0.18 + 0.1;
+            float spec = pow(max(dot(N, normalize(L1 + V)), 0.0), 70.0);
+            float specR = pow(max(dot(N, normalize(L2 + V)), 0.0), 26.0);
             float fres = pow(1.0 - ndv, 3.0);
-            vec3 col = mix(uBase, uTip, smoothstep(0.0, 0.62, vUv.y + (vSeed - 0.5) * 0.12));
+            vec3 col = mix(uBase, uTip, smoothstep(0.0, 0.9, vUv.y + (vSeed - 0.5) * 0.12)) * d;
             float vein = sin(vUv.x * 70.0 + vSeed * 30.0) * 0.5 + 0.5;
-            col *= 1.0 - 0.08 * vein * (1.0 - vUv.y * 0.7);
-            col = col * d + uTip * back;
-            vec3 irid = 0.5 + 0.5 * cos(6.2831 * (fres * 1.3 + vUv.y * 0.35 + vSeed * 0.2 + vec3(0.0, 0.33, 0.67)));
-            col += mix(vec3(1.0), irid, uIrid) * (fres * 0.55 + spec * 0.7);
-            col = mix(col, col * (0.6 + 0.4 * irid), uIrid * 0.35 * vUv.y);
+            col *= 1.0 - 0.1 * vein * (1.0 - vUv.y * 0.7);
+            // studio-style reflection bands on the lacquered surface
+            float band = smoothstep(0.62, 1.0, sin((N.y * 3.0 + N.x * 1.6) * 3.2 + vSeed * 2.0) * 0.5 + 0.5);
+            col += vec3(0.9) * band * 0.16 * (0.35 + fres);
+            col += vec3(1.0) * spec * 0.95;
+            // red: glowing core, crimson rim light and a warm second highlight
+            float inner = pow(1.0 - vUv.y, 2.4);
+            float through = pow(max(dot(-N, normalize(vec3(0.0, -0.7, 0.3))), 0.0), 1.5);
+            col += uRed * (inner * 1.05 + fres * 0.85 * smoothstep(0.08, 1.0, vUv.y) + specR * 0.7 + through * inner * 0.4);
+            // soft white glow: pale rim on the outer edges and a faint sheen at the petal tips
+            col += vec3(1.0, 0.96, 0.95) * (pow(fres, 1.6) * 0.32 * smoothstep(0.35, 1.0, vUv.y) + pow(vUv.y, 4.0) * 0.1 + spec * 0.25);
+            // crisp white light streaks running along the petal (lacquer reflections), only on some petals
+            float side = fract(vSeed * 7.31);
+            float pos = mix(0.2, 0.8, step(0.5, side)) + (fract(vSeed * 13.7) - 0.5) * 0.12;
+            float line = 1.0 - smoothstep(0.022, 0.05, abs(vUv.x - pos - (vUv.y - 0.5) * 0.08));
+            float span = smoothstep(0.22, 0.36, vUv.y) * (1.0 - smoothstep(0.7, 0.88, vUv.y));
+            float lit = 0.7 + 0.5 * pow(max(dot(N, normalize(L1 + V)), 0.0), 3.0);
+            col += vec3(1.0) * line * span * lit * step(0.48, fract(vSeed * 3.97)) * 1.4;
             gl_FragColor = vec4(col, uOpacity);
           }`
       });
@@ -284,7 +298,7 @@
       const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sPos, 3));
       const stamens = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: 0x1a1b1e, transparent: true, opacity: 0.8 }));
       const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(tips, 3));
-      const tipPts = new THREE.Points(tg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.05, transparent: true }));
+      const tipPts = new THREE.Points(tg, new THREE.PointsMaterial({ color: 0xD41514, size: 0.055, transparent: true }));
       head.add(stamens, tipPts);
 
       // stem with a soft S-curve and a single leaf
@@ -292,7 +306,7 @@
       const stemMat = new THREE.ShaderMaterial({
         uniforms: { uOpacity: fu.uOpacity }, transparent: true,
         vertexShader: `varying vec3 vN; varying vec3 vView; varying float vS; void main(){ vS = uv.x; vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix*normal); vView = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`,
-        fragmentShader: `uniform float uOpacity; varying vec3 vN; varying vec3 vView; varying float vS; void main(){ float f = pow(1.0-abs(dot(normalize(vN), normalize(vView))), 2.0); float d = max(dot(normalize(vN), normalize(vec3(-0.5,0.8,0.6))),0.0); vec3 c = vec3(0.07) + vec3(0.35)*d + vec3(0.8)*f; gl_FragColor = vec4(c, uOpacity * (1.0 - smoothstep(0.3, 0.95, vS))); }`
+        fragmentShader: `uniform float uOpacity; varying vec3 vN; varying vec3 vView; varying float vS; void main(){ float f = pow(1.0-abs(dot(normalize(vN), normalize(vView))), 2.0); float d = max(dot(normalize(vN), normalize(vec3(-0.5,0.8,0.6))),0.0); vec3 c = vec3(0.03) + vec3(0.22)*d + vec3(0.83,0.08,0.08)*f*0.9; gl_FragColor = vec4(c, uOpacity * (1.0 - smoothstep(0.3, 0.95, vS))); }`
       });
       const stem = new THREE.Mesh(new THREE.TubeGeometry(curve, 80, o.stemR || 0.035, 10), stemMat);
       root.add(stem);
@@ -306,7 +320,7 @@
       lgeo.setAttribute('aB', new THREE.InstancedBufferAttribute(new Float32Array(leafB), 4));
       lgeo.instanceCount = 1;
       const lmat = mat.clone();
-      lmat.uniforms = { ...fu, uBloom: { value: 1 }, uFlutter: fu.uFlutter, uBase: { value: new THREE.Color('#0c0d0f') }, uTip: { value: new THREE.Color('#5d5f63') }, uIrid: { value: 0.12 } };
+      lmat.uniforms = { ...fu, uBloom: { value: 1 }, uFlutter: fu.uFlutter, uBase: { value: new THREE.Color('#0c0d0f') }, uTip: { value: new THREE.Color('#5d5f63') }, uIrid: { value: 0.12 }, uRed: { value: new THREE.Color('#5a0908') } };
       const leaf = new THREE.Mesh(lgeo, lmat);
       leaf.frustumCulled = false;
       leaf.position.copy(curve.getPoint(o.leaf.at));
@@ -322,7 +336,7 @@
 
     // Hero flower: long, elegant petals (lily / tulip family), black base to pearl tip
     const flower = makeFlower({
-      bloom: 0.75, base: '#151618', tip: '#f3f2ee', irid: 0.32, lift: -0.55,
+      bloom: 0.75, base: '#020203', tip: '#3a3b40', irid: 0.14, lift: -0.55,
       layers: [
         { n: 5, len: 1.05, wid: 0.95, cup: 0.9, t0: 0.08, t1: 0.55, curl: 0.35 },
         { n: 6, len: 1.38, wid: 1.12, cup: 0.75, t0: 0.16, t1: 0.95, curl: 0.55 },
@@ -333,7 +347,7 @@
     });
     // Second flower (phone section): dense peony-like bloom with stronger pearl sheen
     const flower2 = makeFlower({
-      bloom: 0.8, base: '#2a2b2e', tip: '#f8f7f3', irid: 0.3, lift: 0.3, stamens: 30,
+      bloom: 0.8, base: '#030304', tip: '#45464b', irid: 0.14, lift: 0.3, stamens: 30,
       layers: [
         { n: 6, len: 0.62, wid: 0.85, cup: 0.7, t0: 0.05, t1: 0.25, curl: 0.2 },
         { n: 8, len: 0.82, wid: 0.95, cup: 0.7, t0: 0.12, t1: 0.55, curl: 0.35 },
@@ -368,7 +382,7 @@
     const rpos = new Float32Array(90 * 3);
     for (let i = 0; i < 90; i++) { rpos[i * 3] = (Math.random() - 0.5) * 22; rpos[i * 3 + 1] = (Math.random() - 0.5) * 14; rpos[i * 3 + 2] = (Math.random() - 0.5) * 8 - 2; }
     const rGeo = new THREE.BufferGeometry(); rGeo.setAttribute('position', new THREE.BufferAttribute(rpos, 3));
-    const whiteParticles = new THREE.Points(rGeo, new THREE.PointsMaterial({ color: 0xFFFFFF, size: 0.045, transparent: true, opacity: 0.85, depthWrite: false }));
+    const whiteParticles = new THREE.Points(rGeo, new THREE.PointsMaterial({ color: 0xD41514, size: 0.045, transparent: true, opacity: 0.85, depthWrite: false }));
     scene.add(whiteParticles);
 
     /* ---- Screen <-> world helpers ---- */
