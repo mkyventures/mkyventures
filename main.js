@@ -74,9 +74,9 @@
   }
 
   /* =========================================================
-     WebGL — morphing data-orb that travels through the page
+     WebGL — procedural 3D flowers that travel through the page
      ========================================================= */
-  const GL = { ok: false, intro: { s: 0 }, fade: { v: 1 }, back: 0 };
+  const GL = { ok: false, intro: { s: 0 }, fade: { v: 1 }, back: 0, sig: { v: 0 }, isOverFlower: () => false, isClosed: () => false };
   (function initGL() {
     if (!window.THREE) return;
     const THREE = window.THREE;
@@ -116,6 +116,7 @@
         return 42.0*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));
       }`;
 
+    /* ---- Shared uniforms (the small morphing pistil keeps the old orb shader) ---- */
     const uniforms = {
       uTime: { value: 0 }, uDistort: { value: 0.32 }, uFreq: { value: 0.75 },
       uOpacity: { value: 1 }, uMouse: { value: new THREE.Vector2() },
@@ -131,7 +132,6 @@
         float f(vec3 p){
           float n = snoise(p*uFreq + vec3(uTime*0.22, uTime*0.15, 0.0));
           n += snoise(p*uFreq*2.4 - vec3(0.0, uTime*0.2, uTime*0.12))*0.35;
-          n += dot(normalize(p).xy, uMouse)*0.18;
           return n*uDistort;
         }
         vec3 disp(vec3 p){ return p + normalize(p)*f(p); }
@@ -141,14 +141,10 @@
           vec3 b = cross(n, t);
           float e = 0.012;
           vec3 c = disp(position);
-          vec3 pa = disp(position + t*e);
-          vec3 pb = disp(position + b*e);
-          vec3 nn = normalize(cross(pa - c, pb - c));
-          vD = f(position);
-          vPos = position;
+          vec3 nn = normalize(cross(disp(position + t*e) - c, disp(position + b*e) - c));
+          vD = f(position); vPos = position;
           vec4 mv = modelViewMatrix * vec4(c, 1.0);
-          vN = normalize(normalMatrix * nn);
-          vView = normalize(-mv.xyz);
+          vN = normalize(normalMatrix * nn); vView = normalize(-mv.xyz);
           gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: `
@@ -158,45 +154,204 @@
           float ndv = max(dot(vN, vView), 0.0);
           float fres = pow(1.0 - ndv, 2.4);
           vec3 L1 = normalize(vec3(-0.6, 0.8, 0.7));
-          vec3 L2 = normalize(vec3(0.9, -0.3, 0.4));
           float d1 = max(dot(vN, L1), 0.0);
-          float d2 = max(dot(vN, L2), 0.0);
-          vec3 H = normalize(L1 + vView);
-          float spec = pow(max(dot(vN, H), 0.0), 60.0);
-          float band = pow(sin(vD*22.0 + vPos.y*3.0 + uTime*0.6)*0.5+0.5, 10.0);
-          vec3 col = mix(uDark, uSteel, 0.04 + d1*0.38);
-          col += uSteel * d2 * 0.22;
-          col += uCrimson * band * 0.16;
-          col += uCrimson * fres * 0.95;
-          col += uCrimson * spec * 0.85;
-          col = vec3(dot(col, vec3(0.299, 0.587, 0.114)));
-          gl_FragColor = vec4(col, uOpacity);
+          float spec = pow(max(dot(vN, normalize(L1 + vView)), 0.0), 60.0);
+          vec3 col = mix(uDark, uSteel, 0.04 + d1*0.38) + uCrimson * (fres * 0.95 + spec * 0.85);
+          gl_FragColor = vec4(vec3(dot(col, vec3(0.299, 0.587, 0.114))), uOpacity);
         }`
     });
 
+    /* =========================================================
+       Procedural 3D flower: every petal is a bent, cupped strip
+       whose opening ("bloom") is driven by scroll and the mouse.
+       The same maths runs in GLSL (drawing) and JS (data labels).
+       ========================================================= */
+    const PETAL_GLSL = `
+      uniform float uBloom, uTime, uFlutter;
+      vec3 petal(vec2 uv, vec4 a, vec4 b){
+        float v = uv.y, xn = uv.x * 2.0 - 1.0;
+        float e = (v - 0.46) / 0.54; float shape = sqrt(max(0.0, 1.0 - e * e)) * (1.0 - 0.12 * v) * smoothstep(0.0, 0.35, v + 0.08) + 0.03;
+        float hw = a.z * 0.5 * shape;
+        float tilt = mix(b.x, b.y, uBloom) + sin(uTime * 1.1 + b.w * 6.2831) * 0.03 * (0.4 + uBloom)
+                   + uFlutter * sin(uTime * 6.0 + b.w * 9.0 + v * 4.0) * 0.16 * v;
+        float k = b.z * (0.25 + uBloom * 0.95);
+        float s = v * a.y;
+        float ang = tilt + k * s;
+        vec3 sp = abs(k) < 0.001 ? vec3(0.0, s * cos(tilt), s * sin(tilt))
+                                 : vec3(0.0, (sin(ang) - sin(tilt)) / k, (cos(tilt) - cos(ang)) / k);
+        vec3 nOut = vec3(0.0, -sin(ang), cos(ang));
+        float cup = a.w * (1.0 - 0.35 * uBloom);
+        vec3 p = sp + vec3(xn * hw, 0.0, 0.07) - nOut * cup * xn * xn * hw
+               + nOut * sin(xn * 7.0 + v * 5.0 + b.w * 20.0) * 0.02 * v * a.z;
+        float c = cos(a.x), si = sin(a.x);
+        return vec3(p.x * c + p.z * si, p.y, -p.x * si + p.z * c);
+      }`;
+
+    function petalJS(u, v, a, b, bloom, t, flutter) {
+      const xn = u * 2 - 1;
+      const e = (v - 0.46) / 0.54, sm = Math.min(1, Math.max(0, (v + 0.08) / 0.35)); const shape = Math.sqrt(Math.max(0, 1 - e * e)) * (1 - 0.12 * v) * (sm * sm * (3 - 2 * sm)) + 0.03;
+      const hw = a[2] * 0.5 * shape;
+      const tilt = lerp(b[0], b[1], bloom) + Math.sin(t * 1.1 + b[3] * 6.2831) * 0.03 * (0.4 + bloom)
+                 + flutter * Math.sin(t * 6 + b[3] * 9 + v * 4) * 0.16 * v;
+      const k = b[2] * (0.25 + bloom * 0.95), s = v * a[1], ang = tilt + k * s;
+      const sy = Math.abs(k) < 0.001 ? s * Math.cos(tilt) : (Math.sin(ang) - Math.sin(tilt)) / k;
+      const sz = Math.abs(k) < 0.001 ? s * Math.sin(tilt) : (Math.cos(tilt) - Math.cos(ang)) / k;
+      const ny = -Math.sin(ang), nz = Math.cos(ang);
+      const cup = a[3] * (1 - 0.35 * bloom), cd = cup * xn * xn * hw;
+      const px = xn * hw, py = sy - ny * cd, pz = sz + 0.07 - nz * cd;
+      const c = Math.cos(a[0]), si = Math.sin(a[0]);
+      return new THREE.Vector3(px * c + pz * si, py, -px * si + pz * c);
+    }
+
+    function makeFlower(o) {
+      const root = new THREE.Group();
+      const head = new THREE.Group();
+      root.add(head);
+      const A = [], B = [];
+      o.layers.forEach((L, li) => {
+        for (let i = 0; i < L.n; i++) {
+          const ang = (i / L.n) * Math.PI * 2 + li * 0.61 + (Math.random() - 0.5) * 0.12;
+          const j = 0.92 + Math.random() * 0.16;
+          A.push([ang, L.len * j, L.wid * (0.94 + Math.random() * 0.12), L.cup]);
+          B.push([L.t0, L.t1 + (Math.random() - 0.5) * 0.08, L.curl, Math.random()]);
+        }
+      });
+      const base = new THREE.PlaneGeometry(1, 1, 10, o.seg || 26);
+      base.translate(0.5, 0.5, 0);
+      const geo = new THREE.InstancedBufferGeometry();
+      geo.index = base.index;
+      geo.setAttribute('position', base.getAttribute('position'));
+      geo.setAttribute('uv', base.getAttribute('uv'));
+      geo.setAttribute('aA', new THREE.InstancedBufferAttribute(new Float32Array(A.flat()), 4));
+      geo.setAttribute('aB', new THREE.InstancedBufferAttribute(new Float32Array(B.flat()), 4));
+      geo.instanceCount = A.length;
+      const fu = {
+        uBloom: { value: o.bloom }, uTime: uniforms.uTime, uFlutter: { value: 0 }, uOpacity: { value: 1 },
+        uBase: { value: new THREE.Color(o.base) }, uTip: { value: new THREE.Color(o.tip) }, uIrid: { value: o.irid }
+      };
+      const mat = new THREE.ShaderMaterial({
+        uniforms: fu, side: THREE.DoubleSide, transparent: true,
+        vertexShader: `
+          attribute vec4 aA; attribute vec4 aB;
+          varying vec2 vUv; varying vec3 vN; varying vec3 vView; varying float vSeed;
+          ${PETAL_GLSL}
+          void main(){
+            vec3 p = petal(uv, aA, aB);
+            vec3 du = petal(uv + vec2(0.01, 0.0), aA, aB) - p;
+            vec3 dv = petal(uv + vec2(0.0, 0.01), aA, aB) - p;
+            vec4 mv = modelViewMatrix * vec4(p, 1.0);
+            vN = normalize(normalMatrix * cross(du, dv));
+            vView = normalize(-mv.xyz); vUv = uv; vSeed = aB.w;
+            gl_Position = projectionMatrix * mv;
+          }`,
+        fragmentShader: `
+          uniform vec3 uBase, uTip; uniform float uIrid, uOpacity;
+          varying vec2 vUv; varying vec3 vN; varying vec3 vView; varying float vSeed;
+          void main(){
+            vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
+            vec3 V = normalize(vView);
+            float ndv = abs(dot(N, V));
+            vec3 L1 = normalize(vec3(-0.5, 0.9, 0.8)), L2 = normalize(vec3(0.8, -0.2, 0.5));
+            float d = max(dot(N, L1), 0.0) * 0.75 + max(dot(N, L2), 0.0) * 0.25 + 0.22;
+            float back = pow(max(dot(-N, L1), 0.0), 2.0) * 0.35 * vUv.y;
+            float spec = pow(max(dot(N, normalize(L1 + V)), 0.0), 48.0);
+            float fres = pow(1.0 - ndv, 3.0);
+            vec3 col = mix(uBase, uTip, smoothstep(0.0, 0.62, vUv.y + (vSeed - 0.5) * 0.12));
+            float vein = sin(vUv.x * 70.0 + vSeed * 30.0) * 0.5 + 0.5;
+            col *= 1.0 - 0.08 * vein * (1.0 - vUv.y * 0.7);
+            col = col * d + uTip * back;
+            vec3 irid = 0.5 + 0.5 * cos(6.2831 * (fres * 1.3 + vUv.y * 0.35 + vSeed * 0.2 + vec3(0.0, 0.33, 0.67)));
+            col += mix(vec3(1.0), irid, uIrid) * (fres * 0.55 + spec * 0.7);
+            col = mix(col, col * (0.6 + 0.4 * irid), uIrid * 0.35 * vUv.y);
+            gl_FragColor = vec4(col, uOpacity);
+          }`
+      });
+      const petals = new THREE.Mesh(geo, mat);
+      petals.frustumCulled = false;
+      head.add(petals);
+
+      // pistil: a tiny morphing chrome bead + stamens with glowing tips
+      const bead = new THREE.Mesh(new THREE.IcosahedronGeometry(0.15, 12), blobMat);
+      bead.position.y = 0.16; head.add(bead);
+      const SN = o.stamens || 22, sPos = [], tips = [];
+      for (let i = 0; i < SN; i++) {
+        const a = Math.random() * Math.PI * 2, r = 0.16 + Math.random() * 0.2, h = 0.38 + Math.random() * 0.3;
+        sPos.push(0, 0.1, 0, Math.cos(a) * r, h, Math.sin(a) * r);
+        tips.push(Math.cos(a) * r, h, Math.sin(a) * r);
+      }
+      const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sPos, 3));
+      const stamens = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: 0x1a1b1e, transparent: true, opacity: 0.8 }));
+      const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(tips, 3));
+      const tipPts = new THREE.Points(tg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.05, transparent: true }));
+      head.add(stamens, tipPts);
+
+      // stem with a soft S-curve and a single leaf
+      const curve = new THREE.CatmullRomCurve3(o.stem.map(p => new THREE.Vector3(...p)));
+      const stemMat = new THREE.ShaderMaterial({
+        uniforms: { uOpacity: fu.uOpacity }, transparent: true,
+        vertexShader: `varying vec3 vN; varying vec3 vView; varying float vS; void main(){ vS = uv.x; vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix*normal); vView = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`,
+        fragmentShader: `uniform float uOpacity; varying vec3 vN; varying vec3 vView; varying float vS; void main(){ float f = pow(1.0-abs(dot(normalize(vN), normalize(vView))), 2.0); float d = max(dot(normalize(vN), normalize(vec3(-0.5,0.8,0.6))),0.0); vec3 c = vec3(0.07) + vec3(0.35)*d + vec3(0.8)*f; gl_FragColor = vec4(c, uOpacity * (1.0 - smoothstep(0.3, 0.95, vS))); }`
+      });
+      const stem = new THREE.Mesh(new THREE.TubeGeometry(curve, 80, o.stemR || 0.035, 10), stemMat);
+      root.add(stem);
+
+      const leafA = [o.leaf.ang, o.leaf.len, o.leaf.wid, 0.35], leafB = [o.leaf.tilt, o.leaf.tilt, 0.5, 0.37];
+      const lgeo = new THREE.InstancedBufferGeometry();
+      lgeo.index = base.index;
+      lgeo.setAttribute('position', base.getAttribute('position'));
+      lgeo.setAttribute('uv', base.getAttribute('uv'));
+      lgeo.setAttribute('aA', new THREE.InstancedBufferAttribute(new Float32Array(leafA), 4));
+      lgeo.setAttribute('aB', new THREE.InstancedBufferAttribute(new Float32Array(leafB), 4));
+      lgeo.instanceCount = 1;
+      const lmat = mat.clone();
+      lmat.uniforms = { ...fu, uBloom: { value: 1 }, uFlutter: fu.uFlutter, uBase: { value: new THREE.Color('#0c0d0f') }, uTip: { value: new THREE.Color('#5d5f63') }, uIrid: { value: 0.12 } };
+      const leaf = new THREE.Mesh(lgeo, lmat);
+      leaf.frustumCulled = false;
+      leaf.position.copy(curve.getPoint(o.leaf.at));
+      root.add(leaf);
+
+      head.position.y = 0; root.position.y = o.lift || -0.45;
+      return {
+        root, head, u: fu, A, B, bloom: o.bloom,
+        point(i, u, v, t) { return petalJS(u, v, A[i % A.length], B[i % B.length], fu.uBloom.value, t, fu.uFlutter.value).applyMatrix4(head.matrixWorld); },
+        setOpacity(x) { fu.uOpacity.value = x; stamens.material.opacity = 0.8 * x; tipPts.material.opacity = x; this.root.visible = x > 0.01; }
+      };
+    }
+
+    // Hero flower: long, elegant petals (lily / tulip family), black base to pearl tip
+    const flower = makeFlower({
+      bloom: 0.75, base: '#151618', tip: '#f3f2ee', irid: 0.32, lift: -0.55,
+      layers: [
+        { n: 5, len: 1.05, wid: 0.95, cup: 0.9, t0: 0.08, t1: 0.55, curl: 0.35 },
+        { n: 6, len: 1.38, wid: 1.12, cup: 0.75, t0: 0.16, t1: 0.95, curl: 0.55 },
+        { n: 6, len: 1.62, wid: 1.2, cup: 0.6, t0: 0.26, t1: 1.32, curl: 0.75 }
+      ],
+      stem: [[0, 0.05, 0], [0.05, -0.9, 0.05], [-0.15, -2.0, 0.1], [0.1, -3.2, 0], [0.35, -4.6, -0.1]],
+      leaf: { at: 0.45, ang: 2.2, len: 1.5, wid: 0.5, tilt: 0.95 }
+    });
+    // Second flower (phone section): dense peony-like bloom with stronger pearl sheen
+    const flower2 = makeFlower({
+      bloom: 0.8, base: '#2a2b2e', tip: '#f8f7f3', irid: 0.55, lift: -0.35, stamens: 30,
+      layers: [
+        { n: 6, len: 0.62, wid: 0.85, cup: 1.1, t0: 0.05, t1: 0.25, curl: 0.2 },
+        { n: 8, len: 0.82, wid: 0.95, cup: 1.0, t0: 0.12, t1: 0.55, curl: 0.35 },
+        { n: 10, len: 1.0, wid: 1.02, cup: 0.9, t0: 0.2, t1: 0.85, curl: 0.5 },
+        { n: 11, len: 1.18, wid: 1.08, cup: 0.8, t0: 0.3, t1: 1.12, curl: 0.62 },
+        { n: 12, len: 1.32, wid: 1.12, cup: 0.7, t0: 0.42, t1: 1.38, curl: 0.75 }
+      ],
+      stem: [[0, 0.05, 0], [0.1, -0.8, 0], [0.35, -1.9, 0.1], [0.3, -3.0, 0]],
+      leaf: { at: 0.5, ang: -0.9, len: 1.2, wid: 0.46, tilt: 1.05 }
+    });
+
     const group = new THREE.Group();       // position/scale driven by scroll
-    const spin = new THREE.Group();        // slow mouse/idle rotation
+    const spin = new THREE.Group();        // mouse / idle rotation
     group.add(spin); scene.add(group);
+    spin.add(flower.root);
+    const group2 = new THREE.Group(), spin2 = new THREE.Group();
+    group2.add(spin2); spin2.add(flower2.root); scene.add(group2);
+    flower2.setOpacity(0);
 
-    const blob = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5, innerWidth < 860 ? 28 : 48), blobMat);
-    spin.add(blob);
-
-    // Data shell — wire points around the orb
-    const shellGeo = new THREE.IcosahedronGeometry(2.15, 5);
-    const shell = new THREE.Points(shellGeo, new THREE.PointsMaterial({ color: 0x0D0E11, size: 0.018, transparent: true, opacity: 0.45, depthWrite: false }));
-    spin.add(shell);
-
-    // Orbit rings
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0x0D0E11, transparent: true, opacity: 0.85 });
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.55, 0.006, 6, 220), ringMat);
-    ring.rotation.set(1.2, 0.3, 0);
-    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.85, 0.004, 6, 220), new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.7 }));
-    ring2.rotation.set(-1.0, -0.5, 0.4);
-    group.add(ring, ring2);
-    const sat = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 16), new THREE.MeshBasicMaterial({ color: 0x0D0E11 }));
-    group.add(sat);
-
-    // Ambient particles
+    // Ambient particles (pollen)
     const P = innerWidth < 860 ? 600 : 1400;
     const pos = new Float32Array(P * 3);
     for (let i = 0; i < P; i++) {
@@ -211,28 +366,43 @@
     const rpos = new Float32Array(90 * 3);
     for (let i = 0; i < 90; i++) { rpos[i * 3] = (Math.random() - 0.5) * 22; rpos[i * 3 + 1] = (Math.random() - 0.5) * 14; rpos[i * 3 + 2] = (Math.random() - 0.5) * 8 - 2; }
     const rGeo = new THREE.BufferGeometry(); rGeo.setAttribute('position', new THREE.BufferAttribute(rpos, 3));
-    const redParticles = new THREE.Points(rGeo, new THREE.PointsMaterial({ color: 0xFFFFFF, size: 0.045, transparent: true, opacity: 0.85, depthWrite: false }));
-    scene.add(redParticles);
+    const whiteParticles = new THREE.Points(rGeo, new THREE.PointsMaterial({ color: 0xFFFFFF, size: 0.045, transparent: true, opacity: 0.85, depthWrite: false }));
+    scene.add(whiteParticles);
+
+    /* ---- Screen <-> world helpers ---- */
+    const halfH = () => Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
+    const halfW = () => halfH() * camera.aspect;
+    // place a flower over a DOM box (used for the phone section)
+    function slotState(el, base) {
+      if (!el) return base;
+      const r = el.getBoundingClientRect();
+      if (!r.width) return base;
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const s = (r.width / innerWidth) * 2 * halfW() / 3.1;
+      return { x: cx / innerWidth * 2 - 1, y: -(cy / innerHeight * 2 - 1), s, d: base.d, o: base.o };
+    }
+    const slotL = $('.sig-slot.left'), slotR = $('.sig-slot.right');
 
     /* ---- Scroll keyframes per section ---- */
+    const sigD = { x: -0.62, y: 0.02, s: 0.6, d: 0.3, o: 1 };
     const STATES = {
       desktop: {
-        hero:     { x: 0.36, y: 0.00, s: 0.90, d: 0.24, o: 1.00 },
-        signal:   { x: -0.62, y: 0.02, s: 0.60, d: 0.32, o: 1.00 },
-        about:    { x: -0.62, y: 0.25, s: 0.62, d: 0.48, o: 0.85 },
-        services: { x: 0.70, y: 0.62, s: 0.42, d: 0.26, o: 0.45 },
-        strategy: { x: 0.00, y: 0.05, s: 0.70, d: 0.55, o: 0.55 },
-        faq:      { x: 0.08, y: 0.00, s: 2.10, d: 0.55, o: 1.00 },
-        contact:  { x: 0.80, y: -0.50, s: 0.70, d: 0.50, o: 0.55 }
+        hero:     { x: 0.44, y: 0.0, s: 1.12, d: 0.3, o: 1.00 },
+        get signal() { return slotState(slotL, sigD); },
+        about:    { x: -0.62, y: 0.25, s: 0.62, d: 0.3, o: 0.9 },
+        services: { x: 0.70, y: 0.62, s: 0.42, d: 0.26, o: 0.6 },
+        strategy: { x: 0.00, y: 0.05, s: 0.70, d: 0.3, o: 0.6 },
+        faq:      { x: 0.08, y: -0.1, s: 1.9, d: 0.3, o: 1.00 },
+        contact:  { x: 0.80, y: -0.45, s: 0.72, d: 0.3, o: 0.7 }
       },
       mobile: {
-        hero:     { x: 0.00, y: 0.44, s: 0.60, d: 0.26, o: 1.00 },
-        signal:   { x: 0.80, y: 0.72, s: 0.30, d: 0.32, o: 0.70 },
-        about:    { x: 0.95, y: -0.80, s: 0.32, d: 0.45, o: 0.40 },
-        services: { x: -0.95, y: -0.80, s: 0.30, d: 0.26, o: 0.35 },
-        strategy: { x: 0.00, y: 0.10, s: 0.45, d: 0.55, o: 0.45 },
-        faq:      { x: 0.00, y: 0.00, s: 1.50, d: 0.55, o: 1.00 },
-        contact:  { x: 0.95, y: -0.80, s: 0.32, d: 0.50, o: 0.40 }
+        hero:     { x: 0.00, y: 0.6, s: 0.5, d: 0.3, o: 1.00 },
+        get signal() { return slotState(slotL, { x: -0.6, y: 0.6, s: 0.3, d: 0.3, o: 1 }); },
+        about:    { x: 0.95, y: -0.80, s: 0.32, d: 0.3, o: 0.5 },
+        services: { x: -0.95, y: -0.80, s: 0.30, d: 0.26, o: 0.45 },
+        strategy: { x: 0.00, y: 0.10, s: 0.45, d: 0.3, o: 0.5 },
+        faq:      { x: 0.00, y: 0.00, s: 1.40, d: 0.3, o: 1.00 },
+        contact:  { x: 0.95, y: -0.80, s: 0.32, d: 0.3, o: 0.5 }
       }
     };
     const sectionEls = $$('[data-section]');
@@ -268,9 +438,26 @@
       return table[ranges[ranges.length - 1].key];
     }
 
-    const cur = { x: 0.36, y: 0, s: 0.9, d: 0.24, o: 1 };
-    const mouse = { x: 0, y: 0, sx: 0, sy: 0 };
-    addEventListener('pointermove', e => { mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = -(e.clientY / innerHeight) * 2 + 1; }, { passive: true });
+    const cur = { x: 0.36, y: 0, s: 0.95, d: 0.3, o: 1 };
+    const mouse = { x: 0, y: 0, sx: 0, sy: 0, px: -1e4, py: -1e4, vel: 0 };
+    addEventListener('pointermove', e => {
+      const nx = e.clientX / innerWidth * 2 - 1, ny = -(e.clientY / innerHeight) * 2 + 1;
+      mouse.vel = Math.min(1, mouse.vel + Math.hypot(nx - mouse.x, ny - mouse.y) * 2.5);
+      mouse.x = nx; mouse.y = ny; mouse.px = e.clientX; mouse.py = e.clientY;
+    }, { passive: true });
+
+    // Mouse toggle: click near the flower to close it into a bud / open it again
+    const bloomCtl = { closed: false, v: 0.75 };
+    const flowerScreen = { x: -1e4, y: -1e4, r: 0 };
+    addEventListener('click', e => {
+      if (e.target.closest('a, button, input, textarea, label, summary, .card3d, .sig-phone')) return;
+      if (Math.hypot(e.clientX - flowerScreen.x, e.clientY - flowerScreen.y) < flowerScreen.r) {
+        bloomCtl.closed = !bloomCtl.closed;
+        mouse.vel = 1;
+      }
+    });
+    GL.isOverFlower = () => Math.hypot(mouse.px - flowerScreen.x, mouse.py - flowerScreen.y) < flowerScreen.r;
+    GL.isClosed = () => bloomCtl.closed;
 
     function resize() {
       const w = innerWidth, h = innerHeight;
@@ -279,44 +466,59 @@
     }
     addEventListener('resize', resize); resize();
 
-    /* ---- Hero annotations (zensciences-style data labels) ---- */
+    /* ---- Data labels pinned to real petal points ---- */
     const ANNOS = [
-      { dir: [0.15, 0.95, 0.35], off: [-150, -90], count: 120, suffix: '+', label: 'websites launched' },
-      { dir: [0.85, 0.55, 0.35], off: [130, -95], count: 3.4, dec: 1, suffix: '×', label: 'avg. organic traffic' },
-      { dir: [0.95, -0.25, 0.3], off: [135, 60], count: 42, prefix: '+', suffix: '%', label: 'avg. conversion lift', red: true },
-      { dir: [0.25, -0.95, 0.3], off: [90, 95], count: 18, suffix: 'M', label: 'social impressions' },
-      { dir: [-0.75, -0.6, 0.45], off: [-170, 80], count: 260, prefix: '+', suffix: '%', label: 'AI search citations', red: true },
-      { dir: [-0.95, 0.3, 0.3], off: [-150, -10], count: 98, suffix: '/100', label: 'avg. PageSpeed' }
+      { p: [15, 0.5, 0.97], off: [-150, -70], d: 170, count: 120, suffix: '+', label: 'websites launched' },
+      { p: [12, 0.5, 0.95], off: [130, -80], d: 170, count: 3.4, dec: 1, suffix: '×', label: 'avg. organic traffic' },
+      { p: [13, 0.6, 0.9], off: [140, 50], d: 170, count: 42, prefix: '+', suffix: '%', label: 'avg. conversion lift' },
+      { p: [9, 0.5, 0.7], off: [110, 110], d: 170, count: 18, suffix: 'M', label: 'social impressions' },
+      { p: [16, 0.5, 0.85], off: [-170, 70], d: 170, count: 260, prefix: '+', suffix: '%', label: 'AI search citations' },
+      { p: [11, 0.4, 0.6], off: [-160, -10], d: 170, count: 98, suffix: '/100', label: 'avg. PageSpeed' }
     ];
-    const TINY = Array.from({ length: 11 }, (_, i) => {
-      const th = i * 2.399963, y = 1 - (i / 10) * 2, r = Math.sqrt(1 - y * y);
-      return { dir: [Math.cos(th) * r, y * 0.95, Math.abs(Math.sin(th) * r) + 0.15], base: 10 + Math.random() * 190, boxed: i % 3 === 0 };
-    });
+    const TINY = Array.from({ length: 12 }, (_, i) => ({ p: [(i * 5 + 3) % 17, 0.3 + Math.random() * 0.4, 0.45 + Math.random() * 0.5], base: 10 + Math.random() * 190, boxed: i % 3 === 0 }));
     const annosEl = $('#annos'), svg = $('#annoLines');
     const NS = 'http://www.w3.org/2000/svg';
-    const make = (tag, attrs = {}) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); svg.appendChild(n); return n; };
+    const make = (parent, tag, attrs = {}) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent.appendChild(n); return n; };
     ANNOS.forEach(a => {
-      a.v = new THREE.Vector3(...a.dir).normalize().multiplyScalar(1.62);
-      a.line = make('line'); a.dot = make('circle', { r: 3, class: a.red ? 'red' : '' });
+      a.line = make(svg, 'line'); a.dot = make(svg, 'circle', { r: 3 });
       a.el = document.createElement('div'); a.el.className = 'anno';
-      a.el.innerHTML = `<div class="anno-box ${a.red ? 'red' : ''}"><b data-count="${a.count}" data-dec="${a.dec || 0}" data-prefix="${a.prefix || ''}" data-suffix="${a.suffix || ''}">0</b><small>${a.label}</small></div>`;
+      a.el.innerHTML = `<div class="anno-box"><b data-count="${a.count}" data-dec="${a.dec || 0}" data-prefix="${a.prefix || ''}" data-suffix="${a.suffix || ''}">0</b><small>${a.label}</small></div>`;
       annosEl.appendChild(a.el);
     });
-    TINY.forEach(t => {
-      t.v = new THREE.Vector3(...t.dir).normalize().multiplyScalar(1.58);
-      t.dot = make('circle', { r: 2 });
-      t.el = document.createElement('div'); t.el.className = 'anno';
-      t.el.innerHTML = `<span class="anno-tiny ${t.boxed ? 'boxed' : ''}">${t.base.toFixed(2)}</span>`;
-      t.txt = t.el.firstChild;
-      annosEl.appendChild(t.el);
-    });
+    function tinyLabels(list, parentEl, svgEl) {
+      list.forEach(t => {
+        t.dot = make(svgEl, 'circle', { r: 2 });
+        t.el = document.createElement('div'); t.el.className = 'anno';
+        t.el.innerHTML = `<span class="anno-tiny ${t.boxed ? 'boxed' : ''}">${t.base.toFixed(2)}</span>`;
+        t.txt = t.el.firstChild;
+        parentEl.appendChild(t.el);
+      });
+    }
+    tinyLabels(TINY, annosEl, svg);
+
+    // phone-section labels for both flowers (zensciences-style data callouts)
+    const sigEl = document.createElement('div');
+    sigEl.className = 'annos sig-annos'; sigEl.setAttribute('aria-hidden', 'true');
+    sigEl.innerHTML = '<svg class="anno-lines"></svg>';
+    document.body.appendChild(sigEl);
+    const sigSvg = sigEl.firstChild;
+    const SIG = [];
+    const addSig = (fl, petals, n, flowerIdx) => {
+      for (let i = 0; i < n; i++) SIG.push({ d: 45 + Math.random() * 70, f: flowerIdx, p: [petals[i % petals.length], 0.35 + Math.random() * 0.3, 0.55 + Math.random() * 0.4], base: 10 + Math.random() * 200, boxed: i % 3 === 1, off: [(Math.random() < 0.5 ? -1 : 1) * (30 + Math.random() * 70), -20 - Math.random() * 60] });
+    };
+    addSig(flower, [12, 14, 16, 9, 11, 13, 15, 6], 8, 0);
+    addSig(flower2, [40, 43, 46, 30, 33, 36, 25, 28, 21], 9, 1);
+    SIG.forEach(s => { s.line = make(sigSvg, 'line'); });
+    tinyLabels(SIG, sigEl, sigSvg);
+    SIG.forEach(s => { s.ring = make(sigSvg, 'circle', { r: 9, class: 'ring' }); });
+
     setInterval(() => {
-      TINY.forEach(t => { if (Math.random() < 0.5) { t.base = Math.max(0.1, t.base + (Math.random() - 0.5) * 6); t.txt.textContent = t.base.toFixed(2); } });
+      [...TINY, ...SIG].forEach(t => { if (Math.random() < 0.5) { t.base = Math.max(0.1, t.base + (Math.random() - 0.5) * 6); t.txt.textContent = t.base.toFixed(2); } });
     }, 900);
 
     const tmp = new THREE.Vector3();
-    function project(v) {
-      tmp.copy(v).applyMatrix4(spin.matrixWorld).project(camera);
+    function toScreen(v) {
+      tmp.copy(v).project(camera);
       return [(tmp.x * 0.5 + 0.5) * innerWidth, (-tmp.y * 0.5 + 0.5) * innerHeight];
     }
 
@@ -328,57 +530,98 @@
       requestAnimationFrame(frame);
       if (!visible) return;
       const t = clock.getElapsedTime();
-      const k = reduced ? 1 : 0.06;
+      const k = reduced ? 1 : 0.05;
       const tgt = targetState();
       for (const key in cur) cur[key] = lerp(cur[key], tgt[key], k);
-      mouse.sx = lerp(mouse.sx, mouse.x, 0.05); mouse.sy = lerp(mouse.sy, mouse.y, 0.05);
+      mouse.sx = lerp(mouse.sx, mouse.x, 0.04); mouse.sy = lerp(mouse.sy, mouse.y, 0.04);
+      mouse.vel *= 0.94;
 
-      const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
-      const halfW = halfH * camera.aspect;
+      const hH = halfH(), hW = hH * camera.aspect;
       const intro = GL.intro.s;
-      group.position.set(cur.x * halfW, cur.y * halfH + Math.sin(t * 0.6) * 0.06, 0);
+      group.position.set(cur.x * hW, cur.y * hH + Math.sin(t * 0.5) * 0.05, 0);
       group.scale.setScalar(cur.s * intro);
       uniforms.uDistort.value = cur.d;
+      uniforms.uTime.value = reduced ? 0 : t;
       const F = Math.max(GL.fade.v, GL.back);
       uniforms.uOpacity.value = cur.o * F;
-      uniforms.uTime.value = reduced ? 0 : t;
-      uniforms.uMouse.value.set(mouse.sx, mouse.sy);
+      flower.setOpacity(cur.o * F);
 
-      spin.rotation.y = mouse.sx * 0.35 + Math.sin(t * 0.2) * 0.15;
-      spin.rotation.x = -mouse.sy * 0.25;
-      blob.rotation.y = t * 0.08;
-      shell.rotation.y = -t * 0.05; shell.rotation.z = t * 0.02;
-      shell.material.opacity = 0.55 * cur.o * F;
-      ring.rotation.z = t * 0.15; ring2.rotation.z = -t * 0.1;
-      ring.material.opacity = 0.85 * cur.o * F; ring2.material.opacity = 0.45 * cur.o * F; sat.visible = F > 0.05;
-      const a = t * 0.6;
-      sat.position.set(Math.cos(a) * 2.55, Math.sin(a) * 2.55, 0).applyEuler(ring.rotation);
+      // flower screen footprint, for the hover/click toggle
+      const [fx, fy] = toScreen(tmp.set(group.position.x, group.position.y + 0.3 * cur.s, 0));
+      flowerScreen.x = fx; flowerScreen.y = fy;
+      flowerScreen.r = (1.7 * cur.s / hW) * innerWidth * 0.5;
+      const near = clamp(1 - Math.hypot(mouse.px - fx, mouse.py - fy) / (flowerScreen.r * 1.6), 0, 1);
+
+      // bloom: opens toward the cursor, click toggles bud / bloom
+      const bt = bloomCtl.closed ? 0.06 : 0.62 + near * 0.38;
+      bloomCtl.v = lerp(bloomCtl.v, bt, reduced ? 1 : 0.035);
+      flower.u.uBloom.value = bloomCtl.v * clamp(intro, 0, 1.2);
+      flower.u.uFlutter.value = reduced ? 0 : mouse.vel * 0.8;
+
+      // turn the head toward the cursor
+      spin.rotation.y = mouse.sx * 0.55 + Math.sin(t * 0.18) * 0.2;
+      spin.rotation.x = 0.42 - mouse.sy * 0.3;
+      spin.rotation.z = -mouse.sx * 0.12;
+      flower.head.rotation.y = t * 0.06;
+
+      // second flower rides along the right slot of the phone section
+      const s2 = GL.sig.v;
+      if (s2 > 0.01) {
+        const st = slotState(slotR, { x: 0.62, y: 0, s: 0.5, d: 0.3, o: 1 });
+        group2.position.set(st.x * hW, st.y * hH + Math.sin(t * 0.6 + 1) * 0.04, 0);
+        group2.scale.setScalar(st.s);
+        spin2.rotation.set(0.5 - mouse.sy * 0.2, -0.3 + mouse.sx * 0.4, 0.1);
+        flower2.head.rotation.y = -t * 0.05;
+        flower2.u.uBloom.value = 0.55 + 0.4 * s2;
+        flower2.u.uFlutter.value = flower.u.uFlutter.value;
+      }
+      flower2.setOpacity(s2);
 
       particles.rotation.y = t * 0.012 + mouse.sx * 0.08;
       particles.rotation.x = mouse.sy * 0.05;
       particles.position.y = scrollY * 0.0012;
-      redParticles.rotation.y = -t * 0.02 + mouse.sx * 0.12;
-      redParticles.position.y = scrollY * 0.002;
+      whiteParticles.rotation.y = -t * 0.02 + mouse.sx * 0.12;
+      whiteParticles.position.y = scrollY * 0.002;
 
       renderer.render(scene, camera);
 
-      // annotations
+      // hero labels
       const heroFade = clamp(1 - scrollY / (innerHeight * 0.45), 0, 1) * clamp((intro - 0.6) / 0.4, 0, 1);
       annosEl.style.opacity = heroFade;
       if (heroFade > 0.01 && innerWidth > 1100) {
-        scene.updateMatrixWorld();
         ANNOS.forEach(an => {
-          const [x, y] = project(an.v);
-          const bx = x + an.off[0], by = y + an.off[1];
+          const [x, y] = toScreen(flower.point(an.p[0], an.p[1], an.p[2], t));
+          const dx = x - fx, dy = y - fy, dl = Math.hypot(dx, dy) || 1;
+          const bx = Math.max(innerWidth * 0.56, x + dx / dl * an.d + an.off[0] * 0.25), by = y + dy / dl * an.d * 0.8 + an.off[1] * 0.25;
           an.line.setAttribute('x1', x); an.line.setAttribute('y1', y);
           an.line.setAttribute('x2', bx); an.line.setAttribute('y2', by);
           an.dot.setAttribute('cx', x); an.dot.setAttribute('cy', y);
           an.el.style.transform = `translate(${bx}px, ${by}px)`;
         });
         TINY.forEach(tn => {
-          const [x, y] = project(tn.v);
+          const [x, y] = toScreen(flower.point(tn.p[0], tn.p[1], tn.p[2], t));
           tn.dot.setAttribute('cx', x); tn.dot.setAttribute('cy', y);
           tn.el.style.transform = `translate(${x}px, ${y}px)`;
+        });
+      }
+
+      // phone-section labels
+      const sigFade = Math.min(s2, GL.fade.v);
+      sigEl.style.opacity = sigFade;
+      if (sigFade > 0.01) {
+        const c1 = toScreen(tmp.set(group.position.x, group.position.y + 0.3 * cur.s, 0));
+        const c2 = toScreen(tmp.set(group2.position.x, group2.position.y + 0.3 * group2.scale.x, 0));
+        SIG.forEach(sg => {
+          const fl = sg.f ? flower2 : flower;
+          const [x, y] = toScreen(fl.point(sg.p[0], sg.p[1], sg.p[2], t));
+          const [cx, cy] = sg.f ? c2 : c1;
+          const dx = x - cx, dy = y - cy, dl = Math.hypot(dx, dy) || 1;
+          const bx = x + dx / dl * sg.d, by = y + dy / dl * sg.d;
+          sg.dot.setAttribute('cx', x); sg.dot.setAttribute('cy', y);
+          sg.ring.setAttribute('cx', x); sg.ring.setAttribute('cy', y);
+          sg.line.setAttribute('x1', x); sg.line.setAttribute('y1', y);
+          sg.line.setAttribute('x2', bx); sg.line.setAttribute('y2', by);
+          sg.el.style.transform = `translate(${bx}px, ${by}px)`;
         });
       }
     }
@@ -398,30 +641,28 @@
   }
 
   /* =========================================================
-     Loader (CRZ-style counter + panel wipe)
+     Loader (slow logo reveal, soft fade-out, panel wipe)
      ========================================================= */
   function runLoader(done) {
     const loader = $('#loader');
-    const countEl = $('#loaderCount'), bar = $('#loaderBar'), cycle = $('#loaderCycle');
+    const bar = $('#loaderBar'), cycle = $('#loaderCycle');
     const words = ['Build', 'Rank', 'Convert', 'Grow', 'Repeat'];
     let wi = 0;
     const cyc = setInterval(() => {
       wi = (wi + 1) % words.length;
-      gsap.fromTo(cycle, { yPercent: 100 }, { yPercent: 0, duration: 0.5, ease: 'expo.out', onStart: () => { cycle.textContent = words[wi]; } });
-    }, 520);
+      gsap.fromTo(cycle, { yPercent: 100 }, { yPercent: 0, duration: 0.7, ease: 'expo.out', onStart: () => { cycle.textContent = words[wi]; } });
+    }, 900);
 
     const p = { v: 0 };
     const tl = gsap.timeline();
-    tl.to('.loader-word span', { y: 0, yPercent: 0, rotationX: 0, opacity: 1, duration: 1.1, stagger: 0.08, ease: 'expo.out' }, 0.1)
-      .to(p, {
-        v: 100, duration: reduced ? 0.4 : 2.6, ease: 'power2.inOut',
-        onUpdate: () => { const v = Math.round(p.v); countEl.textContent = String(v).padStart(3, '0'); bar.style.width = v + '%'; }
-      }, 0.2)
+    tl.to('.loader-word span', { y: 0, yPercent: 0, rotationX: 0, opacity: 1, duration: 1.8, stagger: 0.16, ease: 'expo.out' }, 0.2)
+      .to(p, { v: 100, duration: reduced ? 0.4 : 4.2, ease: 'power1.inOut', onUpdate: () => { bar.style.width = p.v + '%'; } }, 0.3)
       .add(() => clearInterval(cyc))
-      .to('.loader-word span', { yPercent: -120, rotationX: 70, opacity: 0, duration: 0.7, stagger: 0.05, ease: 'power3.in' }, '+=0.15')
-      .to(['.loader-top', '.loader-bottom', '.loader-bar'], { opacity: 0, y: -20, duration: 0.5, ease: 'power2.in' }, '<')
-      .to('.loader-panels span', { scaleY: 0, rotationX: -25, duration: 1.1, stagger: 0.07, ease: 'expo.inOut' }, '-=0.1')
-      .add(() => done(), '-=0.75')
+      // the logo dissolves softly instead of flipping away
+      .to('.loader-word', { opacity: 0, scale: 1.06, filter: 'blur(14px)', letterSpacing: '0.04em', duration: 1.6, ease: 'power2.inOut' }, '+=0.3')
+      .to(['.loader-top', '.loader-bottom', '.loader-bar'], { opacity: 0, duration: 1.2, ease: 'power2.inOut' }, '<')
+      .to('.loader-panels span', { scaleY: 0, rotationX: -25, duration: 1.6, stagger: 0.1, ease: 'expo.inOut' }, '-=0.4')
+      .add(() => done(), '-=1.1')
       .add(() => loader.remove());
   }
 
@@ -519,8 +760,8 @@
 
   // Tilt cards (about pillars + FAQ card)
   if (finePointer) {
-    $$('.tilt, .faq-card').forEach(el => {
-      const strength = el.classList.contains('faq-card') ? 4 : 12;
+    $$('.tilt').forEach(el => {
+      const strength = 12;
       el.addEventListener('pointermove', e => {
         const r = el.getBoundingClientRect();
         const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
@@ -540,7 +781,7 @@
     if (reduced) { words.forEach(w => { w.style.opacity = 1; }); return; }
     sec.classList.add('is-anim');
     const stage = $('.signal-stage', sec), phone = $('.sig-phone', sec), q = $('.chat-q', sec), dots = $('.chat-dots', sec);
-    const react = $('.chat-react', sec), scroller = $('.chat-scroll', sec), body = $('.phone-body', sec), obj = $('.sig-obj', sec);
+    const react = $('.chat-react', sec), scroller = $('.chat-scroll', sec), body = $('.phone-body', sec);
     const lines = $$('.sig-big .ln > span', sec), side = $$('.sig-side p', sec);
     const overflow = () => Math.max(0, scroller.scrollHeight - body.clientHeight + 40);
 
@@ -554,11 +795,11 @@
       defaults: { ease: 'none' },
       scrollTrigger: {
         trigger: sec, start: 'top top', pin: $('.signal-pin', sec), scrub: 0.6, invalidateOnRefresh: true,
-        end: () => '+=' + Math.round(innerHeight * (innerWidth < 861 ? 3.2 : 3.6))
+        end: () => '+=' + Math.round(innerHeight * (innerWidth < 861 ? 4.4 : 5.2))
       }
     });
     tl.fromTo(phone, { y: 140, rotationX: 24, opacity: 0, transformPerspective: 1200 }, { y: 0, rotationX: 0, opacity: 1, duration: 1, ease: 'power2.out' }, 0);
-    if (obj) tl.fromTo(obj, { opacity: 0, scale: 0.8, x: 60 }, { opacity: 1, scale: 1, x: 0, duration: 1, ease: 'power2.out' }, 0.2);
+    tl.fromTo(GL.sig, { v: 0 }, { v: 1, duration: 1.2, ease: 'power2.out' }, 0.1);
     tl.to(q, { opacity: 1, y: 0, scale: 1, duration: 0.4, ease: 'back.out(2)' }, 1)
       .to(dots, { opacity: 1, duration: 0.2 }, 1.3)
       .to(dots, { opacity: 0, height: 0, marginTop: 0, marginBottom: 0, duration: 0.2 }, 1.9)
@@ -567,6 +808,7 @@
       .to(react, { opacity: 1, y: 0, duration: 0.3 }, 6.3)
       .to(stage, { filter: 'blur(18px)', opacity: 0, scale: 0.94, duration: 1.2 }, 7.1)
       .to(GL.fade, { v: 0, duration: 1.2 }, 7.1)
+      .to(GL.sig, { v: 0, duration: 1.2 }, 7.1)
       .to(lines, { yPercent: 0, duration: 0.8, stagger: 0.12, ease: 'power3.out' }, 7.8)
       .to(side, { opacity: 1, y: 0, duration: 0.7, stagger: 0.2, ease: 'power2.out' }, 8.3)
       .to({}, { duration: 0.8 });
@@ -669,20 +911,34 @@
   deckCards.forEach(c => c.addEventListener('click', () => c.classList.toggle('flipped')));
 
   /* ---------- FAQ ---------- */
-  gsap.from('.faq-card', { y: 100, rotationX: -25, opacity: 0, transformPerspective: 1200, transformOrigin: '50% 100%', duration: 1.4, ease: 'expo.out', scrollTrigger: { trigger: '.faq-card', start: 'top 85%' } });
+  gsap.from('.faq-card', { y: 70, opacity: 0, duration: 1.2, ease: 'expo.out', clearProps: 'transform', scrollTrigger: { trigger: '.faq-card', start: 'top 85%', once: true } });
+
+  // Accordion: state lives in a class so fast clicks never fight a running tween,
+  // and the page is re-measured once the height settles (stops jumps further down).
   const faqItems = $$('#faqList details');
+  let faqSettle;
+  const settle = () => { clearTimeout(faqSettle); faqSettle = setTimeout(() => ScrollTrigger.refresh(), 150); };
+  const closeItem = d => {
+    const a = $('.ans', d);
+    d.classList.remove('is-open');
+    gsap.killTweensOf(a);
+    gsap.to(a, { height: 0, duration: 0.45, ease: 'power3.inOut', onComplete: () => { d.open = false; a.style.height = ''; settle(); } });
+  };
+  const openItem = d => {
+    const a = $('.ans', d), p = $('p', a);
+    const from = d.open ? a.getBoundingClientRect().height : 0;
+    gsap.killTweensOf([a, p]);
+    d.open = true; d.classList.add('is-open');
+    gsap.fromTo(a, { height: from }, { height: 'auto', duration: 0.55, ease: 'power3.out', onComplete: () => { a.style.height = ''; settle(); } });
+    gsap.fromTo(p, { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, delay: 0.08 });
+  };
   faqItems.forEach(d => {
-    const sum = $('summary', d), ans = $('.ans', d);
-    sum.addEventListener('click', e => {
+    if (d.open) d.classList.add('is-open');
+    $('summary', d).addEventListener('click', e => {
       e.preventDefault();
-      if (d.open) {
-        gsap.to(ans, { height: 0, duration: 0.5, ease: 'power3.inOut', onComplete: () => { d.open = false; ans.style.height = ''; } });
-      } else {
-        faqItems.forEach(o => { if (o !== d && o.open) { const oa = $('.ans', o); gsap.to(oa, { height: 0, duration: 0.5, ease: 'power3.inOut', onComplete: () => { o.open = false; oa.style.height = ''; } }); } });
-        d.open = true;
-        gsap.fromTo(ans, { height: 0 }, { height: 'auto', duration: 0.6, ease: 'power3.out' });
-        gsap.fromTo($('p', ans), { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, delay: 0.1 });
-      }
+      if (d.classList.contains('is-open')) { closeItem(d); return; }
+      faqItems.forEach(o => { if (o !== d && o.classList.contains('is-open')) closeItem(o); });
+      openItem(d);
     });
   });
 
@@ -766,16 +1022,20 @@
     const ring = $('#cursor'), dot = $('#cursorDot'), lab = $('#cursorLabel');
     const pos = { x: innerWidth / 2, y: innerHeight / 2 }, rp = { ...pos };
     addEventListener('pointermove', e => { pos.x = e.clientX; pos.y = e.clientY; dot.style.transform = `translate(${pos.x}px, ${pos.y}px)`; }, { passive: true });
+    let overCard = false, overUI = false;
     gsap.ticker.add(() => {
       rp.x = lerp(rp.x, pos.x, 0.16); rp.y = lerp(rp.y, pos.y, 0.16);
       ring.style.transform = `translate(${rp.x}px, ${rp.y}px)`;
+      // over the 3D flower: offer the bloom toggle
+      const flowerHint = !overCard && !overUI && GL.isOverFlower();
+      const label = overCard ? 'Flip' : flowerHint ? (GL.isClosed() ? 'Bloom' : 'Close') : '';
+      if (lab.textContent !== label) lab.textContent = label;
+      ring.classList.toggle('has-label', !!label);
     });
     document.addEventListener('pointerover', e => {
-      const card = e.target.closest('.card3d');
-      const hov = e.target.closest('a, button, summary, label, input, textarea');
-      ring.classList.toggle('has-label', !!card);
-      lab.textContent = card ? 'Flip' : '';
-      ring.classList.toggle('is-hover', !!hov && !card);
+      overCard = !!e.target.closest('.card3d');
+      overUI = !!e.target.closest('a, button, summary, label, input, textarea, .sig-phone, .faq-card, .contact-form');
+      ring.classList.toggle('is-hover', overUI && !overCard);
     });
     document.addEventListener('pointerleave', () => { ring.style.opacity = 0; dot.style.opacity = 0; });
     document.addEventListener('pointerenter', () => { ring.style.opacity = ''; dot.style.opacity = ''; });
