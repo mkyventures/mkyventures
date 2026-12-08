@@ -119,7 +119,7 @@
     const uniforms = {
       uTime: { value: 0 }, uDistort: { value: 0.32 }, uFreq: { value: 0.75 },
       uOpacity: { value: 1 }, uMouse: { value: new THREE.Vector2() },
-      uSteel: { value: new THREE.Color('#929AD7') }, uCrimson: { value: new THREE.Color('#D41514') }, uDark: { value: new THREE.Color('#17191C') }
+      uSteel: { value: new THREE.Color('#B8B8B8') }, uCrimson: { value: new THREE.Color('#FFFFFF') }, uDark: { value: new THREE.Color('#050506') }
     };
 
     const blobMat = new THREE.ShaderMaterial({
@@ -164,12 +164,12 @@
           vec3 H = normalize(L1 + vView);
           float spec = pow(max(dot(vN, H), 0.0), 60.0);
           float band = pow(sin(vD*22.0 + vPos.y*3.0 + uTime*0.6)*0.5+0.5, 10.0);
-          vec3 col = mix(uDark, uSteel, 0.18 + d1*0.62);
-          col += uCrimson * d2 * 0.55;
-          col += uSteel * band * 0.22;
-          col += uCrimson * fres * 1.15;
-          col += vec3(1.0) * spec * 0.55;
-          col = mix(col, uDark, 0.08);
+          vec3 col = mix(uDark, uSteel, 0.04 + d1*0.38);
+          col += uSteel * d2 * 0.22;
+          col += uCrimson * band * 0.16;
+          col += uCrimson * fres * 0.95;
+          col += uCrimson * spec * 0.85;
+          col = vec3(dot(col, vec3(0.299, 0.587, 0.114)));
           gl_FragColor = vec4(col, uOpacity);
         }`
     });
@@ -183,17 +183,17 @@
 
     // Data shell — wire points around the orb
     const shellGeo = new THREE.IcosahedronGeometry(2.15, 5);
-    const shell = new THREE.Points(shellGeo, new THREE.PointsMaterial({ color: 0x929AD7, size: 0.018, transparent: true, opacity: 0.55, depthWrite: false }));
+    const shell = new THREE.Points(shellGeo, new THREE.PointsMaterial({ color: 0x0D0E11, size: 0.018, transparent: true, opacity: 0.45, depthWrite: false }));
     spin.add(shell);
 
     // Orbit rings
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0xD41514, transparent: true, opacity: 0.85 });
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x0D0E11, transparent: true, opacity: 0.85 });
     const ring = new THREE.Mesh(new THREE.TorusGeometry(2.55, 0.006, 6, 220), ringMat);
     ring.rotation.set(1.2, 0.3, 0);
-    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.85, 0.004, 6, 220), new THREE.MeshBasicMaterial({ color: 0x929AD7, transparent: true, opacity: 0.45 }));
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.85, 0.004, 6, 220), new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.7 }));
     ring2.rotation.set(-1.0, -0.5, 0.4);
     group.add(ring, ring2);
-    const sat = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 16), new THREE.MeshBasicMaterial({ color: 0xD41514 }));
+    const sat = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 16), new THREE.MeshBasicMaterial({ color: 0x0D0E11 }));
     group.add(sat);
 
     // Ambient particles
@@ -206,12 +206,12 @@
     }
     const pGeo = new THREE.BufferGeometry();
     pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const particles = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0x929AD7, size: 0.028, transparent: true, opacity: 0.55, depthWrite: false }));
+    const particles = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0x0D0E11, size: 0.028, transparent: true, opacity: 0.4, depthWrite: false }));
     scene.add(particles);
     const rpos = new Float32Array(90 * 3);
     for (let i = 0; i < 90; i++) { rpos[i * 3] = (Math.random() - 0.5) * 22; rpos[i * 3 + 1] = (Math.random() - 0.5) * 14; rpos[i * 3 + 2] = (Math.random() - 0.5) * 8 - 2; }
     const rGeo = new THREE.BufferGeometry(); rGeo.setAttribute('position', new THREE.BufferAttribute(rpos, 3));
-    const redParticles = new THREE.Points(rGeo, new THREE.PointsMaterial({ color: 0xD41514, size: 0.045, transparent: true, opacity: 0.8, depthWrite: false }));
+    const redParticles = new THREE.Points(rGeo, new THREE.PointsMaterial({ color: 0xFFFFFF, size: 0.045, transparent: true, opacity: 0.85, depthWrite: false }));
     scene.add(redParticles);
 
     /* ---- Scroll keyframes per section ---- */
