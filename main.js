@@ -773,8 +773,8 @@
   });
 
   // About — word-by-word fill
-  gsap.to('#aboutStatement .aw', {
-    opacity: 1, stagger: 0.08, ease: 'none',
+  gsap.fromTo('#aboutStatement .aw', { opacity: 0.12, filter: 'blur(14px)', y: 10 }, {
+    opacity: 1, filter: 'blur(0px)', y: 0, stagger: 0.08, ease: 'none',
     scrollTrigger: { trigger: '#aboutStatement', start: 'top 78%', end: 'bottom 45%', scrub: true }
   });
   /* ---------- The 90-day plan: scroll timeline ---------- */
@@ -1223,6 +1223,36 @@
     });
   });
 
+  /* ---------- Plan: glowing stars in the background that flare up near the pointer ---------- */
+  (function planStars() {
+    const plan = $('#plan'); if (!plan) return;
+    const box = document.createElement('div'); box.className = 'plan-stars'; box.setAttribute('aria-hidden', 'true');
+    plan.prepend(box);
+    const n = innerWidth < 861 ? 30 : 72, stars = [];
+    for (let i = 0; i < n; i++) {
+      const s = document.createElement('i'), big = Math.random() < 0.22;
+      s.className = 'pstar' + (big ? ' big' : '');
+      s.style.cssText = `left:${(Math.random() * 96 + 2).toFixed(2)}%;top:${(Math.random() * 96 + 2).toFixed(2)}%;--s:${(big ? 3 + Math.random() * 1.5 : 1.6 + Math.random() * 1.4).toFixed(1)}px;--d:${(2.4 + Math.random() * 3).toFixed(1)}s;--dl:${(-Math.random() * 5).toFixed(1)}s`;
+      box.appendChild(s); stars.push(s);
+    }
+    if (!finePointer) return;
+    let mx = -1e4, my = -1e4, raf = 0;
+    const R = 120;
+    function glow() {
+      raf = 0;
+      for (const s of stars) {
+        const r = s.getBoundingClientRect();
+        if (r.bottom < -R || r.top > innerHeight + R) { if (s._h) { s._h = 0; s.style.setProperty('--h', 0); } continue; }
+        const d = Math.hypot(r.left + r.width / 2 - mx, r.top + r.height / 2 - my), h = d < R ? +(1 - d / R).toFixed(2) : 0;
+        if (h !== s._h) { s._h = h; s.style.setProperty('--h', h); }
+      }
+    }
+    const ask = () => { if (!raf) raf = requestAnimationFrame(glow); };
+    plan.addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; ask(); }, { passive: true });
+    plan.addEventListener('pointerleave', () => { mx = my = -1e4; ask(); });
+    addEventListener('scroll', () => { if (mx > -1e4) ask(); }, { passive: true });
+  })();
+
   /* ---------- Founder: portrait opens up, copy rises, photo tilts toward the pointer ---------- */
   (function founder() {
     const sec = $('#founder'); if (!sec) return;
@@ -1291,7 +1321,7 @@
   })();
 
   /* ---------- Contact ---------- */
-  gsap.from('.contact-form, .contact-side', { y: 80, rotationX: -18, opacity: 0, transformPerspective: 1200, duration: 1.3, ease: 'expo.out', stagger: 0.15, scrollTrigger: { trigger: '.contact-grid', start: 'top 85%' } });
+  gsap.from('.contact-form, .contact-side', { y: 60, opacity: 0, duration: 1.2, ease: 'expo.out', stagger: 0.15, scrollTrigger: { trigger: '.contact-grid', start: 'top 85%' } });
 
   $$('[data-brief]').forEach(b => b.addEventListener('click', () => {
     const box = $(`#briefChips input[value="${b.dataset.brief}"]`);
@@ -1509,9 +1539,15 @@
         const box = sec.closest('.pin-spacer') || sec, r = box.getBoundingClientRect(), pad = grad === 'flowCutGrad' ? 220 : 160;
         add(mk('rect', { x: 0, y: r.top - sr.top - pad, width: W, height: r.height + pad * 2, fill: `url(#${grad})` }));
       });
+      // the contact form box: no line over it at all (measured without its entrance offset)
+      const cf = $('.contact-form');
+      if (cf) {
+        const r = cf.getBoundingClientRect(), dy = parseFloat(gsap.getProperty(cf, 'y')) || 0, p = 26;
+        add(mk('rect', { x: r.left - sr.left - p, y: r.top - dy - sr.top - p, width: r.width + p * 2, height: r.height + p * 2, rx: 40, fill: '#000' }));
+      }
       // every block of text elsewhere dims the line passing behind it
       $$('main h1, main h2, main h3, main h4, main p, main blockquote, main li, main .label, main .plan-wk, main .score-num').forEach(el => {
-        if (el.closest('.pin-spacer, #services, #signal, #strategy, .plan-card')) return;
+        if (el.closest('.pin-spacer, #services, #signal, #strategy, .plan-card, .contact-form')) return;
         const r = el.getBoundingClientRect(); if (!r.width || !r.height) return;
         add(mk('rect', { x: r.left - sr.left - 18, y: r.top - sr.top - 30, width: r.width + 36, height: r.height + 60, rx: 18, fill: '#4a4a4a' }));
       });

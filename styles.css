@@ -188,7 +188,7 @@ body.has-cursor .cursor, body.has-cursor .cursor-dot { opacity: 1; }
 .about { position: relative; padding: clamp(120px, 16vw, 220px) var(--pad) clamp(100px, 12vw, 180px) calc(var(--pad) + 30px); }
 .about-head { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 18px; margin-bottom: clamp(40px, 6vw, 80px); }
 .about-statement { font-size: clamp(30px, 4.4vw, 72px); line-height: 1.08; letter-spacing: -.03em; font-weight: 600; max-width: 1300px; }
-.about-statement .aw { display: inline-block; opacity: .14; transition: none; }
+.about-statement .aw { display: inline-block; opacity: .12; filter: blur(14px); transition: none; will-change: filter, opacity; }
 .about-statement em { font-weight: 400; }
 .about-grid { margin-top: clamp(60px, 9vw, 130px); display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; perspective: 1200px; }
 .pillar { position: relative; padding: 30px 26px 34px; border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(160deg, rgba(226, 234, 250, .09), rgba(14, 14, 16, .55) 60%); backdrop-filter: blur(10px); transform-style: preserve-3d; transition: border-color .4s; min-height: 280px; display: flex; flex-direction: column; }
@@ -1082,3 +1082,20 @@ em.red, .logo span, .loader-word .dot, .marquee i, .svc-tag, .strat-title.bottom
   .fp-frame { aspect-ratio: 1; max-height: 70vh; }
   .founder-bio { font-size: 16px; }
 }
+
+/* plan: glowing stars that flare near the pointer */
+.plan-stars { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.plan-head, .plan-track, .plan-end { position: relative; z-index: 1; }
+.pstar { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; background: #fff;
+  box-shadow: 0 0 6px 1px rgba(255,255,255,.6), 0 0 14px 2px rgba(200,213,238,.25);
+  opacity: .45; animation: starTwinkle var(--d) ease-in-out var(--dl) infinite;
+  transform: scale(calc(1 + var(--h, 0) * 1.8)); transition: transform .35s ease-out; }
+.pstar::after { content: ""; position: absolute; inset: -14px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,.75), rgba(200,213,238,.25) 35%, rgba(255,255,255,0) 70%);
+  opacity: var(--h, 0); transition: opacity .35s; }
+.pstar.big::before { content: ""; position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; translate: -50% -50%;
+  background: linear-gradient(transparent 46%, rgba(255,255,255,.55) 50%, transparent 54%), linear-gradient(90deg, transparent 46%, rgba(255,255,255,.55) 50%, transparent 54%);
+  -webkit-mask: radial-gradient(circle, #000 20%, transparent 70%); mask: radial-gradient(circle, #000 20%, transparent 70%);
+  opacity: calc(.5 + var(--h, 0) * .5); }
+@keyframes starTwinkle { 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pstar { animation: none; opacity: .7; } }
