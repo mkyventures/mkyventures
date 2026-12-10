@@ -1032,3 +1032,53 @@ em.red, .logo span, .loader-word .dot, .marquee i, .svc-tag, .strat-title.bottom
 .footer-glow { position: absolute; left: 0; top: 0; width: 46vw; aspect-ratio: 1; border-radius: 50%; pointer-events: none; z-index: -1;
   background: radial-gradient(circle, rgba(212, 21, 20, .28), rgba(212, 21, 20, 0) 62%); opacity: 0; translate: -50% -50%; }
 .grain { display: none; }
+
+/* ==========================================================
+   Round 6: plan fixes, plan mockup motion, grains, founder
+   ========================================================== */
+/* closing statement: room for ascenders and descenders */
+.plan-big .pl { padding: .12em 0 .22em; margin: -.12em 0 -.22em; }
+.plan-end { padding-top: 40px; }
+
+/* the timeline line stops just above each month label (gaps set in JS) */
+.plan-line { -webkit-mask: var(--gaps, none); mask: var(--gaps, none); }
+.plan-tile.kickoff { z-index: 3; text-align: center; justify-content: center; }
+
+/* plan mockups: live details */
+.mb-live { animation: livePulse 1.6s ease-in-out infinite; }
+@keyframes livePulse { 50% { box-shadow: 0 0 4px rgba(212,21,20,.3); opacity: .75; } }
+.mb-bar span::after { content: ""; display: inline-block; width: 1px; height: 1em; margin-left: 2px; vertical-align: -2px; background: currentColor; animation: caret 1s steps(1) infinite; }
+@keyframes caret { 50% { opacity: 0; } }
+.mc-g i { transition: background .4s, box-shadow .4s, transform .4s; }
+.mc-g i.flash { transform: scale(.86); box-shadow: 0 0 18px rgba(255,90,79,.8); }
+.ms-r { will-change: transform; }
+
+/* interactive white grains across the page */
+#grains { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
+
+/* founder */
+.founder { position: relative; padding: clamp(110px, 12vw, 180px) var(--pad) clamp(60px, 8vw, 120px) calc(var(--pad) + 30px); }
+.founder-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(40px, 7vw, 120px); align-items: center; max-width: 1280px; }
+.founder-photo { margin: 0; }
+.fp-frame { position: relative; aspect-ratio: 4 / 5; border-radius: 24px; overflow: hidden; display: grid; place-items: center;
+  background: radial-gradient(80% 60% at 30% 15%, rgba(255,255,255,.09), transparent 70%), linear-gradient(160deg, #1A1A1D, #09090A 75%);
+  box-shadow: 0 0 0 1px rgba(226,234,250,.14), 0 50px 120px -50px rgba(212,21,20,.5); transform-style: preserve-3d; will-change: transform; }
+.fp-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.fp-mono { font-family: var(--serif, Georgia, serif); font-style: italic; font-size: clamp(140px, 16vw, 260px); line-height: 1; color: transparent; -webkit-text-stroke: 1px rgba(226,234,250,.28); }
+.fp-hint { position: absolute; bottom: 18px; left: 50%; translate: -50% 0; font-size: 11px; color: rgba(226,234,250,.4); }
+.fp-shine { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at var(--sx, 50%) var(--sy, 0%), rgba(255,255,255,.14), transparent 45%); opacity: 0; transition: opacity .4s; }
+.fp-frame:hover .fp-shine { opacity: 1; }
+.founder-photo figcaption { display: flex; justify-content: space-between; margin-top: 14px; font-size: 11px; color: var(--muted); }
+.founder-title { font-size: clamp(40px, 4.6vw, 80px); line-height: 1; letter-spacing: -.035em; font-weight: 700; margin-top: 18px; }
+.founder-name { margin-top: 30px; font-size: 22px; font-weight: 600; display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; }
+.founder-name .mono { font-size: 11px; font-weight: 400; color: var(--muted); }
+.founder-bio { margin-top: 16px; max-width: 560px; font-size: 18px; line-height: 1.6; color: var(--muted); }
+.founder-quote { margin: 30px 0 0; padding-left: 22px; border-left: 2px solid #D41514; max-width: 560px; font-size: clamp(20px, 1.8vw, 26px); line-height: 1.35; font-style: italic; }
+.founder-facts { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 28px 0 32px; }
+.founder-facts li { padding: 6px 12px; border: 1px solid var(--line); border-radius: 100px; font-size: 11.5px; }
+@media (max-width: 860px) {
+  .founder { padding: 90px var(--pad) 40px; }
+  .founder-grid { grid-template-columns: 1fr; }
+  .fp-frame { aspect-ratio: 1; max-height: 70vh; }
+  .founder-bio { font-size: 16px; }
+}

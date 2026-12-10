@@ -408,6 +408,7 @@
         about:    { x: -0.62, y: 0.25, s: 0.62, d: 0.3, o: 0.9 },
         services: { x: 0.70, y: 0.62, s: 0.42, d: 0.26, o: 0.6 },
         strategy: { x: 0.00, y: 0.05, s: 0.70, d: 0.3, o: 0.6 },
+        founder:  { x: 0.86, y: -0.6, s: 0.48, d: 0.3, o: 0.7 },
         reviews:  { x: -0.62, y: -0.5, s: 0.62, d: 0.3, o: 0.8 },
         faq:      { x: 0.08, y: -0.1, s: 1.9, d: 0.3, o: 1.00 },
         contact:  { x: 0.92, y: 0.02, s: 0.58, d: 0.3, o: 0.6 }
@@ -418,6 +419,7 @@
         about:    { x: 0.95, y: -0.80, s: 0.32, d: 0.3, o: 0.5 },
         services: { x: -0.95, y: -0.80, s: 0.30, d: 0.26, o: 0.45 },
         strategy: { x: 0.00, y: 0.10, s: 0.45, d: 0.3, o: 0.5 },
+        founder:  { x: -0.95, y: -0.8, s: 0.3, d: 0.3, o: 0.45 },
         reviews:  { x: 0.95, y: 0.75, s: 0.3, d: 0.3, o: 0.45 },
         faq:      { x: 0.00, y: 0.00, s: 1.40, d: 0.3, o: 1.00 },
         contact:  { x: 0.95, y: -0.80, s: 0.32, d: 0.3, o: 0.5 }
@@ -811,6 +813,89 @@
 
     // closing statement rises line by line
     gsap.from('.plan-big .pl > span', { yPercent: 105, duration: 1.2, ease: 'expo.out', stagger: 0.12, scrollTrigger: { trigger: '.plan-end', start: 'top 85%' } });
+
+    // the centre line breaks just above each month label and picks up again at its dot
+    const line = $('.plan-line');
+    function lineGaps() {
+      if (mob()) { line.style.removeProperty('--gaps'); return; }
+      const lt = line.getBoundingClientRect().top;
+      const stops = [];
+      steps.forEach(step => {
+        const wk = $('.plan-wk', step), dot = $('.plan-wk i', step);
+        const a = wk.getBoundingClientRect().top - lt - 12, b = dot.getBoundingClientRect().top - lt;
+        stops.push(`#000 ${a}px, transparent ${a}px, transparent ${b}px, #000 ${b}px`);
+      });
+      line.style.setProperty('--gaps', `linear-gradient(#000 0, ${stops.join(', ')}, #000 100%)`);
+    }
+    ScrollTrigger.addEventListener('refresh', lineGaps);
+    lineGaps();
+
+    /* each mini screen plays a short animation when its step arrives */
+    const countTo = (el, dur = 1.4) => {
+      const m = (el.dataset.final ||= el.textContent).match(/^([^\d]*)([\d.]+)(.*)$/);
+      if (!m) return null;
+      const dec = (m[2].split('.')[1] || '').length, to = parseFloat(m[2]), o = { v: 0 };
+      return gsap.to(o, { v: to, duration: dur, ease: 'power2.out', onUpdate: () => { el.textContent = m[1] + o.v.toFixed(dec) + m[3]; } });
+    };
+    const typeIn = (el, dur) => {
+      const txt = (el.dataset.final ||= el.textContent), o = { n: 0 };
+      return gsap.to(o, { n: txt.length, duration: dur, ease: 'none', onStart: () => { el.textContent = ''; }, onUpdate: () => { el.textContent = txt.slice(0, Math.round(o.n)); } });
+    };
+    // length on screen (the chart stroke doesn't scale with its stretched viewBox)
+    const screenLen = p => {
+      const m = p.getScreenCTM(); if (!m) return p.getTotalLength();
+      const T = p.getTotalLength(); let L = 0, prev = null;
+      for (let i = 0; i <= 60; i++) { const q = p.getPointAtLength(T * i / 60), x = q.x * m.a + q.y * m.c, y = q.x * m.b + q.y * m.d; if (prev) L += Math.hypot(x - prev[0], y - prev[1]); prev = [x, y]; }
+      return Math.ceil(L) + 4;
+    };
+    const drawPath = p => { const L = getComputedStyle(p).vectorEffect === 'non-scaling-stroke' ? screenLen(p) : p.getTotalLength(); return gsap.fromTo(p, { strokeDasharray: L, strokeDashoffset: L }, { strokeDashoffset: 0, duration: 1.4, ease: 'power2.inOut' }); };
+
+    function stopMock(pc) { if (pc._tl) pc._tl.progress(1).kill(); pc._tl = null; clearInterval(pc._iv); }
+    function playMock(step) {
+      const pc = $('.pc-in', step); stopMock(pc);
+      const tl = gsap.timeline({ delay: 0.15 }); pc._tl = tl;
+      const q = s => $(s, pc), qa = s => $$(s, pc);
+
+      if (q('.m-browser')) {
+        tl.add(typeIn(q('.mb-bar span'), 0.8), 0)
+          .fromTo(qa('.mb-body > b, .mb-row span'), { scaleX: 0, opacity: 0, transformOrigin: 'left center' }, { scaleX: 1, opacity: 1, duration: 0.7, stagger: 0.09, ease: 'expo.out' }, 0.2)
+          .fromTo(q('.mb-live'), { scale: 0 }, { scale: 1, duration: 0.6, ease: 'back.out(3)' }, '-=0.2');
+      }
+      if (q('.m-gauge')) {
+        tl.add(drawPath(q('.g-fg')), 0).add(countTo(q('.m-gauge b')), 0)
+          .fromTo(qa('.m-check li'), { x: -16, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, stagger: 0.18, ease: 'power3.out' }, 0.4);
+      }
+      if (q('.m-serp')) {
+        const rows = qa('.ms-r'), on = q('.ms-r.on'), shift = rows[2].offsetTop - rows[0].offsetTop, gap = rows[1].offsetTop - rows[0].offsetTop;
+        tl.add(typeIn(q('.ms-q'), 0.9), 0)
+          .fromTo(rows, { opacity: 0 }, { opacity: 1, duration: 0.4, stagger: 0.08 }, 0.5)
+          .fromTo(on, { y: shift }, { y: 0, duration: 1.1, ease: 'power3.inOut' }, 1.1)
+          .fromTo(rows.filter(r => r !== on), { y: -gap }, { y: 0, duration: 1.1, ease: 'power3.inOut' }, 1.1)
+          .fromTo(q('.ms-r em'), { scale: 0 }, { scale: 1, duration: 0.6, ease: 'back.out(3)' }, 2.1);
+      }
+      if (q('.m-cal')) {
+        const cells = qa('.mc-g i'), lit = qa('.mc-g i.on');
+        tl.fromTo(cells, { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, stagger: 0.015, ease: 'back.out(2)' }, 0)
+          .fromTo(lit, { filter: 'brightness(.2)' }, { filter: 'brightness(1)', duration: 0.4, stagger: 0.07 }, 0.4);
+        pc._iv = setInterval(() => { const c = lit[Math.random() * lit.length | 0]; c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 420); }, 700);
+      }
+      if (q('.m-ab')) {
+        qa('.ab-col').forEach((col, i) => {
+          const b = $('b', col);
+          tl.fromTo(b, { height: '0%' }, { height: b.style.getPropertyValue('--h'), duration: 1.2, ease: 'expo.out' }, 0.1 + i * 0.25)
+            .add(countTo($('em', col), 1.2), 0.1 + i * 0.25);
+        });
+        tl.fromTo(q('.ab-tag'), { scale: 0, y: 10 }, { scale: 1, y: 0, duration: 0.6, ease: 'back.out(3)' }, 1.3);
+      }
+      if (q('.m-chart')) {
+        tl.add(drawPath(q('.c-line')), 0).fromTo(q('.c-area'), { opacity: 0 }, { opacity: 1, duration: 1 }, 0.6).add(countTo(q('.m-chart b'), 1.6), 0);
+      }
+    }
+    if (!reduced) steps.forEach(step => ScrollTrigger.create({
+      trigger: step, start: 'top 60%', end: 'bottom 20%',
+      onEnter: () => playMock(step), onEnterBack: () => playMock(step),
+      onLeave: () => stopMock($('.pc-in', step)), onLeaveBack: () => stopMock($('.pc-in', step))
+    }));
   })();
 
   // Tilt cards (about pillars + FAQ card)
@@ -849,7 +934,7 @@
     const tl = gsap.timeline({
       defaults: { ease: 'none' },
       scrollTrigger: {
-        trigger: sec, start: 'top top', pin: $('.signal-pin', sec), scrub: 0.6, invalidateOnRefresh: true,
+        trigger: sec, start: 'top top', pin: $('.signal-pin', sec), scrub: 0.6, invalidateOnRefresh: true, refreshPriority: 1,
         end: () => '+=' + Math.round(innerHeight * (innerWidth < 861 ? 4.4 : 5.2))
       }
     });
@@ -1138,6 +1223,73 @@
     });
   });
 
+  /* ---------- Founder: portrait opens up, copy rises, photo tilts toward the pointer ---------- */
+  (function founder() {
+    const sec = $('#founder'); if (!sec) return;
+    const frame = $('#fpFrame', sec);
+    if (!reduced) {
+      gsap.fromTo(frame, { clipPath: 'inset(18% 12% 18% 12% round 24px)', scale: 1.08 }, {
+        clipPath: 'inset(0% 0% 0% 0% round 24px)', scale: 1, ease: 'none',
+        scrollTrigger: { trigger: sec, start: 'top 85%', end: 'top 25%', scrub: true }
+      });
+      gsap.from($$('.founder-copy > *', sec), { y: 46, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: 0.09, scrollTrigger: { trigger: '.founder-copy', start: 'top 78%' } });
+      gsap.from('.fp-mono', { yPercent: 40, opacity: 0, duration: 1.6, ease: 'expo.out', scrollTrigger: { trigger: frame, start: 'top 75%' } });
+    }
+    if (finePointer) {
+      frame.addEventListener('pointermove', e => {
+        const r = frame.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+        frame.style.setProperty('--sx', px * 100 + '%'); frame.style.setProperty('--sy', py * 100 + '%');
+        gsap.to(frame, { rotationY: (px - 0.5) * 10, rotationX: -(py - 0.5) * 10, transformPerspective: 1100, duration: 0.6, ease: 'power3.out' });
+      });
+      frame.addEventListener('pointerleave', () => gsap.to(frame, { rotationX: 0, rotationY: 0, duration: 1, ease: 'elastic.out(1, .5)' }));
+    }
+  })();
+
+  /* ---------- A few white grains drift across the whole site and shy away from the pointer ---------- */
+  (function grains() {
+    const cv = document.createElement('canvas'); cv.id = 'grains'; cv.setAttribute('aria-hidden', 'true');
+    document.body.prepend(cv);
+    const ctx = cv.getContext('2d');
+    let W, H, dpr, pts = [];
+    const mouse = { x: -9999, y: -9999 };
+    function size() {
+      dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+      cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const n = W < 861 ? 34 : 70;
+      pts = Array.from({ length: n }, () => ({
+        x: Math.random() * W, y: Math.random() * H, ox: 0, oy: 0,
+        vx: (Math.random() - 0.5) * 0.12, vy: -0.05 - Math.random() * 0.15,
+        r: 0.6 + Math.random() * 1.4, a: 0.18 + Math.random() * 0.45, ph: Math.random() * 6.28,
+        z: 0.2 + Math.random() * 0.8   // depth: nearer grains move more with scroll
+      }));
+    }
+    let lastY = scrollY;
+    function frame(t) {
+      const dy = scrollY - lastY; lastY = scrollY;
+      ctx.clearRect(0, 0, W, H);
+      for (const p of pts) {
+        p.x += p.vx; p.y += p.vy - dy * p.z * 0.25;
+        if (p.y < -10) p.y += H + 20; else if (p.y > H + 10) p.y -= H + 20;
+        if (p.x < -10) p.x += W + 20; else if (p.x > W + 10) p.x -= W + 20;
+        // push away from the pointer, then ease back
+        const ddx = p.x + p.ox - mouse.x, ddy = p.y + p.oy - mouse.y, d2 = ddx * ddx + ddy * ddy, R = 140;
+        let glow = 0;
+        if (d2 < R * R) { const d = Math.sqrt(d2) || 1, f = (1 - d / R); p.ox += ddx / d * f * 3; p.oy += ddy / d * f * 3; glow = f; }
+        p.ox *= 0.94; p.oy *= 0.94;
+        const tw = 0.75 + Math.sin(t * 0.0015 + p.ph) * 0.25;
+        ctx.globalAlpha = Math.min(1, p.a * tw + glow * 0.6);
+        ctx.beginPath(); ctx.arc(p.x + p.ox, p.y + p.oy, p.r * (1 + glow * 0.8), 0, 6.283); ctx.fillStyle = '#fff'; ctx.fill();
+      }
+    }
+    size();
+    addEventListener('resize', size);
+    if (finePointer) {
+      addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
+      document.addEventListener('pointerleave', () => { mouse.x = mouse.y = -9999; });
+    }
+    if (reduced) frame(0); else gsap.ticker.add(() => frame(performance.now()));
+  })();
+
   /* ---------- Contact ---------- */
   gsap.from('.contact-form, .contact-side', { y: 80, rotationX: -18, opacity: 0, transformPerspective: 1200, duration: 1.3, ease: 'expo.out', stagger: 0.15, scrollTrigger: { trigger: '.contact-grid', start: 'top 85%' } });
 
@@ -1224,7 +1376,7 @@
   const railLinks = $$('#rail a');
   $$('[data-section]').forEach(sec => {
     ScrollTrigger.create({
-      trigger: sec, start: 'top 50%', end: 'bottom 50%',
+      trigger: sec, start: 'top 50%', end: 'bottom 50%', refreshPriority: -1,
       onToggle: self => { if (self.isActive) railLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + sec.id)); }
     });
   });
@@ -1297,6 +1449,8 @@
       // the line sinks into the bloom, runs hidden down the stem, and leaves from its tip
       const ex = hx, ey = mob ? vh * 0.98 : Math.min(hy + r * 1.75, vh);
       let d = `M${sx},-10 C${sx},${hy * 0.8} ${hx - (hx - sx) * 0.6},${hy} ${hx},${hy} L${ex},${ey}`;
+      // keep the curve maths too: measuring a long SVG path in the browser is very slow
+      const segs = [[[sx, -10], [sx, hy * 0.8], [hx - (hx - sx) * 0.6, hy], [hx, hy]], [[hx, hy], [hx, hy], [ex, ey], [ex, ey]]];
       // then long, even S-curves from side to side down the rest of the page
       let px = ex, py = ey, i = 0;
       const step = vh * (mob ? 0.85 : 1.05);
@@ -1305,6 +1459,7 @@
         const nx = W * ((i % 2 ? 0.86 : 0.12) + Math.sin(i * 1.7) * 0.03);
         const k = (ny - py) * 0.55;
         d += ` C${px},${py + k} ${nx},${ny - k} ${nx},${ny}`;
+        segs.push([[px, py], [px, py + k], [nx, ny - k], [nx, ny]]);
         px = nx; py = ny; i++;
       }
       path.setAttribute('d', d); ghost.setAttribute('d', d);
@@ -1316,22 +1471,60 @@
         hole.setAttribute('rx', r * 1.1); hole.setAttribute('ry', (t1 - t0) / 2);
         $('#flowMaskRect').setAttribute('width', W); $('#flowMaskRect').setAttribute('height', H);
       }
-      len = path.getTotalLength();
-      path.style.strokeDasharray = len;
-      table = [];
-      for (let s = 0; s <= 400; s++) { const l = len * s / 400; table.push([l, path.getPointAtLength(l).y]); }
+      shadeText(W, H);
+      // sample each curve: rows are [length so far, x, y]
+      table = [[0, sx, -10]]; let acc = 0, lx = sx, ly = -10;
+      for (const [a, b, c, e] of segs) for (let j = 1; j <= 48; j++) {
+        const t = j / 48, u = 1 - t, w0 = u * u * u, w1 = 3 * u * u * t, w2 = 3 * u * t * t, w3 = t * t * t;
+        const x = w0 * a[0] + w1 * b[0] + w2 * c[0] + w3 * e[0], y = w0 * a[1] + w1 * b[1] + w2 * c[1] + w3 * e[1];
+        acc += Math.hypot(x - lx, y - ly); lx = x; ly = y; table.push([acc, x, y]);
+      }
+      len = acc;
+      path.style.strokeDasharray = len + 2;
       update();
+    }
+
+    /* The line steps aside for reading: it is cut out of the services slider,
+       softened over pinned sections, and dimmed wherever it crosses text. */
+    const NS = 'http://www.w3.org/2000/svg';
+    const mask = $('#flowMask'), holeEl = $('#flowHole');
+    function mk(tag, attrs) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; }
+    if (mask && !$('#flowCutGrad')) {
+      const defs = svg.querySelector('defs') || svg.insertBefore(mk('defs', {}), svg.firstChild);
+      // fades to fully hidden, then back, across the cut region
+      const g = mk('linearGradient', { id: 'flowCutGrad', x1: 0, y1: 0, x2: 0, y2: 1 });
+      [['0', '#fff'], ['.07', '#000'], ['.93', '#000'], ['1', '#fff']].forEach(([o, c]) => g.appendChild(mk('stop', { offset: o, 'stop-color': c })));
+      const d = mk('linearGradient', { id: 'flowDimGrad', x1: 0, y1: 0, x2: 0, y2: 1 });
+      [['0', '#fff'], ['.1', '#5c5c5c'], ['.9', '#5c5c5c'], ['1', '#fff']].forEach(([o, c]) => d.appendChild(mk('stop', { offset: o, 'stop-color': c })));
+      defs.append(g, d);
+    }
+    function shadeText(W, H) {
+      if (!mask) return;
+      $$('.fl-shade', mask).forEach(e => e.remove());
+      const sr = svg.getBoundingClientRect();
+      const add = el => { el.setAttribute('class', 'fl-shade'); mask.insertBefore(el, holeEl); };
+      // services: no line at all; pinned signal and strategy: softened throughout
+      [['#services', 'flowCutGrad'], ['#signal', 'flowDimGrad'], ['#strategy', 'flowDimGrad']].forEach(([sel, grad]) => {
+        const sec = $(sel); if (!sec) return;
+        const box = sec.closest('.pin-spacer') || sec, r = box.getBoundingClientRect(), pad = grad === 'flowCutGrad' ? 220 : 160;
+        add(mk('rect', { x: 0, y: r.top - sr.top - pad, width: W, height: r.height + pad * 2, fill: `url(#${grad})` }));
+      });
+      // every block of text elsewhere dims the line passing behind it
+      $$('main h1, main h2, main h3, main h4, main p, main blockquote, main li, main .label, main .plan-wk, main .score-num').forEach(el => {
+        if (el.closest('.pin-spacer, #services, #signal, #strategy, .plan-card')) return;
+        const r = el.getBoundingClientRect(); if (!r.width || !r.height) return;
+        add(mk('rect', { x: r.left - sr.left - 18, y: r.top - sr.top - 30, width: r.width + 36, height: r.height + 60, rx: 18, fill: '#4a4a4a' }));
+      });
     }
 
     // draw the line down to just below the middle of the screen
     function update() {
       if (!table.length) return;
       const target = scrollY - main.offsetTop + innerHeight * 0.62;
-      let l = len;
-      for (let k = 0; k < table.length; k++) if (table[k][1] > target) { l = table[k][0]; break; }
-      path.style.strokeDashoffset = reduced ? 0 : len - l;
-      const p = path.getPointAtLength(reduced ? len : l);
-      head.setAttribute('cx', p.x); head.setAttribute('cy', p.y);
+      let row = table[table.length - 1];
+      if (!reduced) for (let k = 0; k < table.length; k++) if (table[k][2] > target) { row = table[k]; break; }
+      path.style.strokeDashoffset = len + 2 - row[0];
+      head.setAttribute('cx', row[1]); head.setAttribute('cy', row[2]);
     }
 
     addEventListener('scroll', update, { passive: true });
