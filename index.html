@@ -58,6 +58,45 @@
     <div class="loader-panels">
       <span></span><span></span><span></span><span></span><span></span>
     </div>
+    <canvas class="loader-waves" id="loaderWaves"></canvas>
+    <script>
+      /* Loader: layered ridges of fine crimson lines, drifting like silk (runs before the main scripts) */
+      (function () {
+        var cv = document.getElementById('loaderWaves'); if (!cv) return;
+        var ctx = cv.getContext('2d'), W, H, dpr, rows, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        function size() {
+          dpr = Math.min(window.devicePixelRatio || 1, 1.5); W = innerWidth; H = innerHeight;
+          cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          rows = W < 861 ? 60 : 104;
+        }
+        function ridge(x, i, t) {
+          return Math.sin(x * 0.0042 + i * 0.19 + t * 0.55) * 0.55 + Math.sin(x * 0.0019 - t * 0.32 + i * 0.07) * 1.0
+               + Math.sin(x * 0.0093 + t * 0.9 + i * 0.41) * 0.22 + Math.sin(x * 0.0007 + i * 0.03 + 1.3) * 0.9;
+        }
+        function draw(ms) {
+          if (!document.body.contains(cv)) return;
+          var t = ms * 0.001, step = W < 861 ? 10 : 7;
+          ctx.fillStyle = '#0b0b0c'; ctx.fillRect(0, 0, W, H);
+          for (var i = 0; i < rows; i++) {
+            var k = i / (rows - 1), base = H * (0.28 + k * 0.82), amp = H * (0.035 + k * 0.11);
+            ctx.beginPath();
+            for (var x = -step; x <= W + step; x += step) {
+              var env = 0.55 + 0.45 * Math.sin((x / W) * Math.PI * 1.1 + 0.4);
+              var y = base - (ridge(x, i, t) + 1.6) * amp * env;
+              if (x < 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            // fill below each line so nearer ridges hide the ones behind
+            ctx.lineTo(W + step, H); ctx.lineTo(-step, H); ctx.closePath();
+            ctx.fillStyle = 'rgba(11, 11, 12, ' + (0.55 + k * 0.4) + ')'; ctx.fill();
+            var r = Math.round(150 + k * 105), g = Math.round(18 + k * 70), b = Math.round(14 + k * 40);
+            ctx.strokeStyle = 'rgba(' + r + ',' + g + ',' + b + ',' + (0.18 + k * 0.62) + ')';
+            ctx.lineWidth = 0.6 + k * 0.7; ctx.stroke();
+          }
+          if (!still) requestAnimationFrame(draw);
+        }
+        size(); addEventListener('resize', size); requestAnimationFrame(draw);
+      })();
+    </script>
     <div class="loader-inner">
       <div class="loader-top">
         <span class="mono">MKY/VENTURES</span>
@@ -513,59 +552,37 @@
     <!-- ============ STRATEGY (Your brand, our strategy) ============ -->
     <section class="strategy" id="strategy" data-section="strategy">
       <div class="strategy-pin">
-        <h2 class="strat-title top"><span>Your Brand,</span></h2>
-        <p class="strat-kicker mono">The 10-day process</p>
-        <div class="deck" id="deck">
-          <div class="card3d" data-i="0"><div class="card-in">
-            <div class="face front"><div class="frame"><span class="card-no mono">Day</span>
-              <span class="card-day">01–02</span>
-              <svg viewBox="0 0 100 100" class="card-ico"><circle cx="50" cy="50" r="30" class="thin"/><circle cx="50" cy="50" r="18" class="thin"/><path d="M50 50 L50 20 A30 30 0 0 1 76 35 Z" class="fill"/><line x1="50" y1="12" x2="50" y2="88" class="thin"/><line x1="12" y1="50" x2="88" y2="50" class="thin"/><circle cx="64" cy="40" r="3"/></svg>
-              <h4>The Audit</h4></div></div>
-            <div class="face back"><span class="mono">Day 01–02</span><h4>The Audit</h4><p>We dig into your site, search data, competitors, AI visibility and funnel to find exactly where growth is leaking.</p></div>
-          </div></div>
-          <div class="card3d" data-i="1"><div class="card-in">
-            <div class="face front"><div class="frame"><span class="card-no mono">Day</span>
-              <span class="card-day">03–04</span>
-              <svg viewBox="0 0 100 100" class="card-ico"><path d="M18 18 H82 V82 H18 Z" class="thin"/><path d="M18 40 H82 M18 62 H82 M40 18 V82 M62 18 V82" class="thin"/><polyline points="24,76 40,56 56,62 76,26"/><circle cx="76" cy="26" r="4" class="fill"/></svg>
-              <h4>The Blueprint</h4></div></div>
-            <div class="face back"><span class="mono">Day 03–04</span><h4>The Blueprint</h4><p>A clear roadmap: positioning, sitemap, keyword and content plan, channel mix and the KPIs we will be judged on.</p></div>
-          </div></div>
-          <div class="card3d" data-i="2"><div class="card-in">
-            <div class="face front"><div class="frame"><span class="card-no mono">Day</span>
-              <span class="card-day">05–07</span>
-              <svg viewBox="0 0 100 100" class="card-ico"><path d="M50 18 L84 34 L50 50 L16 34 Z" class="fill"/><path d="M16 50 L50 66 L84 50"/><path d="M16 66 L50 82 L84 66" class="thin"/></svg>
-              <h4>The Build</h4></div></div>
-            <div class="face back"><span class="mono">Day 05–07</span><h4>The Build</h4><p>Design, copy and development of a fast, SEO-ready, conversion-focused website with tracking baked in from day one.</p></div>
-          </div></div>
-          <div class="card3d" data-i="3"><div class="card-in">
-            <div class="face front"><div class="frame"><span class="card-no mono">Day</span>
-              <span class="card-day">08–09</span>
-              <svg viewBox="0 0 100 100" class="card-ico"><ellipse cx="50" cy="60" rx="32" ry="12" class="thin"/><line x1="50" y1="82" x2="50" y2="22"/><polyline points="36,36 50,20 64,36"/><circle cx="50" cy="60" r="5" class="fill"/></svg>
-              <h4>The Launch</h4></div></div>
-            <div class="face back"><span class="mono">Day 08–09</span><h4>The Launch</h4><p>Go-live with SEO migration, GEO setup, social rollout and campaigns, so day one already brings in traffic.</p></div>
-          </div></div>
-          <div class="card3d" data-i="4"><div class="card-in">
-            <div class="face front"><div class="frame"><span class="card-no mono">Day</span>
-              <span class="card-day">10 →</span>
-              <svg viewBox="0 0 100 100" class="card-ico"><path d="M16 80 C40 78 52 60 60 44 S76 20 86 18" /><line x1="16" y1="84" x2="86" y2="84" class="thin"/><path d="M78 12 L80 18 L86 20 L80 22 L78 28 L76 22 L70 20 L76 18 Z" class="fill"/><circle cx="60" cy="44" r="3.5"/></svg>
-              <h4>The Growth</h4></div></div>
-            <div class="face back"><span class="mono">Day 10 onwards</span><h4>The Growth</h4><p>Monthly CRO tests, content, SEO and social that compound. Transparent reports, honest numbers, steady gains.</p></div>
-          </div></div>
+        <div class="strat-bokeh" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="strat-head">
+          <span class="label mono">The 10-day process</span>
+          <h2 class="strat-heading">Your brand, <em>our strategy.</em></h2>
+          <p class="strat-sub">Five steps from the first call to growth that compounds.</p>
         </div>
-        <h2 class="strat-title bottom"><span>Our Strategy</span></h2>
+        <canvas class="strat-gl" id="stratGL" aria-hidden="true"></canvas>
+        <div class="strat-caption" id="stratCaption" aria-live="polite">
+          <span class="strat-day mono">Day 01–02</span>
+          <h3>The Audit</h3>
+          <p>We dig into your site, search data, competitors, AI visibility and funnel to find exactly where growth is leaking.</p>
+        </div>
+        <div class="strat-dots" id="stratDots" role="tablist" aria-label="Strategy steps"></div>
         <a href="#contact" class="btn btn-framed magnetic strat-cta"><i></i> Book a Strategy Call <i></i></a>
-        <p class="strat-hint mono">Tap a card to flip</p>
+        <ol class="strat-steps" id="stratSteps">
+          <li data-day="Day 01–02" data-shape="audit"><h4>The Audit</h4><p>We dig into your site, search data, competitors, AI visibility and funnel to find exactly where growth is leaking.</p></li>
+          <li data-day="Day 03–04" data-shape="blueprint"><h4>The Blueprint</h4><p>A clear roadmap: positioning, sitemap, keyword and content plan, channel mix and the KPIs we will be judged on.</p></li>
+          <li data-day="Day 05–07" data-shape="build"><h4>The Build</h4><p>Design, copy and development of a fast, SEO-ready, conversion-focused website with tracking baked in from day one.</p></li>
+          <li data-day="Day 08–09" data-shape="launch"><h4>The Launch</h4><p>Go-live with SEO migration, GEO setup, social rollout and campaigns, so day one already brings in traffic.</p></li>
+          <li data-day="Day 10 onwards" data-shape="growth"><h4>The Growth</h4><p>Monthly CRO tests, content, SEO and social that compound. Transparent reports, honest numbers, steady gains.</p></li>
+        </ol>
       </div>
     </section>
 
     <!-- ============ FOUNDER ============ -->
-    <!-- Placeholder founder details: replace the name, photo and quote with the real ones before launch -->
+    <!-- Placeholder founder details: replace the name and quote with the real ones before launch -->
     <section class="founder" id="founder" data-section="founder">
       <div class="founder-grid">
         <figure class="founder-photo">
           <div class="fp-frame" id="fpFrame">
-            <span class="fp-mono">M</span>
-            <span class="fp-hint mono">Founder photo</span>
+            <canvas class="fp-dots" id="fpDots" role="img" aria-label="Portrait of the founder"></canvas>
             <i class="fp-shine"></i>
           </div>
           <figcaption class="mono"><span>Founder</span><span>MKY Ventures</span></figcaption>

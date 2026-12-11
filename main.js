@@ -407,7 +407,7 @@
         get signal() { return slotState(slotL, sigD, 0.2); },
         about:    { x: -0.62, y: 0.25, s: 0.62, d: 0.3, o: 0.9 },
         services: { x: 0.70, y: 0.62, s: 0.42, d: 0.26, o: 0.6 },
-        strategy: { x: 0.00, y: 0.05, s: 0.70, d: 0.3, o: 0.6 },
+        strategy: { x: 0.94, y: 0.8, s: 0.34, d: 0.3, o: 0.0 },
         founder:  { x: 0.86, y: -0.6, s: 0.48, d: 0.3, o: 0.7 },
         reviews:  { x: -0.62, y: -0.5, s: 0.62, d: 0.3, o: 0.8 },
         faq:      { x: 0.08, y: -0.1, s: 1.9, d: 0.3, o: 1.00 },
@@ -1105,41 +1105,148 @@
     });
   }
 
-  /* ---------- Strategy: deck deals into a 3D fan ---------- */
-  const deckCards = $$('.card3d');
-  mm.add('(min-width: 861px)', () => {
-    const w = () => deckCards[0].offsetWidth;
-    const fan = i => { const k = i - 2; return { x: k * w() * 1.12, y: k * k * 16, rotation: k * 7, rotationY: -k * 10, z: -Math.abs(k) * 50 }; };
-    gsap.set(deckCards, { x: 0, y: () => innerHeight * 0.55, rotation: i => (i - 2) * 2.5, rotationX: 65, rotationY: 0, z: i => -i * 4, opacity: 0 });
-    gsap.set('.strat-title.top span', { xPercent: -35, rotationY: 50, opacity: 0, transformPerspective: 1000 });
-    gsap.set('.strat-title.bottom span', { xPercent: 35, rotationY: -50, opacity: 0, transformPerspective: 1000 });
-    gsap.set(['.strat-cta', '.strat-hint'], { opacity: 0, y: 30 });
+  /* ---------- Strategy: a ring of five 3D objects turns as you scroll, one per step ---------- */
+  (function strategy() {
+    const sec = $('#strategy'), cv = $('#stratGL'); if (!sec || !cv || !window.THREE) return;
+    const steps = $$('#stratSteps li').map(li => ({ day: li.dataset.day, shape: li.dataset.shape, title: $('h4', li).textContent, text: $('p', li).textContent }));
+    const N = steps.length, cap = $('#stratCaption'), dotsEl = $('#stratDots');
+    const mob = () => innerWidth < 861;
 
-    const tl = gsap.timeline({
-      scrollTrigger: { trigger: '.strategy-pin', start: 'top top', end: '+=140%', pin: true, scrub: 1, anticipatePin: 1, invalidateOnRefresh: true }
+    const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+    renderer.setClearColor(0x000000, 0);
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.Fog(0x0d0d0f, 7, 13);
+    const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
+    camera.position.set(0, 0.9, 8.6); camera.lookAt(0, 0.1, 0);
+
+    // a small studio for reflections: dark room, soft white panels, one crimson panel
+    (function studio() {
+      const pm = new THREE.PMREMGenerator(renderer), room = new THREE.Scene();
+      room.add(new THREE.Mesh(new THREE.BoxGeometry(20, 12, 20), new THREE.MeshBasicMaterial({ color: 0x0a0a0c, side: THREE.BackSide })));
+      const panel = (c, w, h, x, y, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.rotation.y = ry; m.lookAt(0, 0, 0); room.add(m); };
+      panel(0xffffff, 8, 3, 0, 5.5, 2, 0); panel(0xbfc6d4, 4, 6, -8, 1, 3, 0); panel(0xffffff, 3, 6, 8, 2, -2, 0); panel(0xff2a1f, 6, 3, 2, -4, 6, 0);
+      scene.environment = pm.fromScene(room, 0.03).texture;
+    })();
+    const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(3, 5, 6); scene.add(key);
+    const rim = new THREE.PointLight(0xff2a1f, 18, 14, 2); rim.position.set(-3.5, 1.5, -2.5); scene.add(rim);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.15));
+
+    const chrome = new THREE.MeshStandardMaterial({ color: 0xd9dde4, metalness: 1, roughness: 0.22 });
+    const steel = new THREE.MeshStandardMaterial({ color: 0x8b9099, metalness: 1, roughness: 0.38 });
+    const red = new THREE.MeshStandardMaterial({ color: 0xd41514, metalness: 0.55, roughness: 0.28, emissive: 0x3a0303 });
+    const glass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0.05, transmission: 0.9, thickness: 0.2, transparent: true, opacity: 0.55 });
+    const M = (g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o; };
+
+    const build = {
+      audit() { // magnifying glass over a search bar
+        const g = new THREE.Group();
+        const ring = M(new THREE.TorusGeometry(0.62, 0.11, 24, 64), chrome, 0, 0.35, 0);
+        const lens = M(new THREE.CylinderGeometry(0.58, 0.58, 0.05, 48), glass, 0, 0.35, 0); lens.rotation.x = Math.PI / 2;
+        const handle = M(new THREE.CylinderGeometry(0.1, 0.13, 1.1, 24), red, 0.68, -0.48, 0); handle.rotation.z = Math.PI / 4;
+        const cap = M(new THREE.CylinderGeometry(0.14, 0.14, 0.18, 24), chrome, 0.38, -0.18, 0); cap.rotation.z = Math.PI / 4;
+        g.add(ring, lens, handle, cap); g.rotation.z = 0.15; return g;
+      },
+      blueprint() { // folded map with a location pin
+        const g = new THREE.Group(), w = 0.62, h = 1.2;
+        [-1, 0, 1].forEach((k, i) => { const p = M(new THREE.BoxGeometry(w, h, 0.03), i === 1 ? steel : chrome, k * w * 0.94, -0.25, (i % 2) * 0.18); p.rotation.y = (i % 2 ? -1 : 1) * 0.32; g.add(p); });
+        const pin = new THREE.Group();
+        pin.add(M(new THREE.SphereGeometry(0.26, 32, 24), red, 0, 0.32, 0), M(new THREE.ConeGeometry(0.26, 0.5, 32), red, 0, -0.02, 0));
+        pin.children[1].rotation.x = Math.PI; pin.position.set(0, 0.62, 0.35); g.add(pin);
+        g.rotation.x = -0.25; return g;
+      },
+      build() { // stacked layers
+        const g = new THREE.Group();
+        [chrome, steel, red].forEach((m, i) => { const b = M(new THREE.BoxGeometry(1.4, 0.22, 1.4), m, 0, -0.45 + i * 0.42, 0); b.rotation.y = i * 0.18; g.add(b); });
+        g.rotation.x = 0.35; return g;
+      },
+      launch() { // rocket
+        const g = new THREE.Group();
+        g.add(M(new THREE.CylinderGeometry(0.34, 0.34, 1.2, 40), chrome, 0, 0, 0), M(new THREE.ConeGeometry(0.34, 0.6, 40), red, 0, 0.9, 0));
+        const win = M(new THREE.TorusGeometry(0.13, 0.04, 16, 32), steel, 0, 0.22, 0.33); g.add(win, M(new THREE.CircleGeometry(0.13, 24), glass, 0, 0.22, 0.335));
+        for (let i = 0; i < 3; i++) { const f = M(new THREE.BoxGeometry(0.05, 0.5, 0.36), red, 0, -0.5, 0); f.geometry.translate(0, 0, 0.36); f.rotation.y = i * Math.PI * 2 / 3; g.add(f); }
+        g.add(M(new THREE.CylinderGeometry(0.22, 0.28, 0.16, 32), steel, 0, -0.68, 0));
+        g.rotation.z = -0.35; return g;
+      },
+      growth() { // rising bars and an arrow
+        const g = new THREE.Group();
+        g.add(M(new THREE.BoxGeometry(1.7, 0.08, 0.7), steel, 0, -0.7, 0));
+        [0.45, 0.75, 1.05, 1.45].forEach((hh, i) => g.add(M(new THREE.BoxGeometry(0.28, hh, 0.28), i === 3 ? red : chrome, -0.6 + i * 0.4, -0.66 + hh / 2, 0)));
+        const arrow = new THREE.Group();
+        const shaft = M(new THREE.CylinderGeometry(0.035, 0.035, 1.5, 12), red, 0, 0, 0); shaft.rotation.z = -Math.PI / 2;
+        const head = M(new THREE.ConeGeometry(0.11, 0.24, 20), red, 0.82, 0, 0); head.rotation.z = -Math.PI / 2;
+        arrow.add(shaft, head); arrow.position.set(-0.05, 0.55, 0.3); arrow.rotation.z = 0.5; g.add(arrow);
+        g.rotation.x = 0.2; return g;
+      }
+    };
+
+    const ring = new THREE.Group(); scene.add(ring);
+    const items = steps.map((s, i) => { const holder = new THREE.Group(), obj = build[s.shape](); holder.add(obj); holder.userData = { obj, phase: i * 1.3 }; ring.add(holder); return holder; });
+    const R = 2.7;
+
+    // dots
+    steps.forEach((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-label', s.title); b.addEventListener('click', () => goTo(i)); dotsEl.appendChild(b); });
+    const dots = $$('button', dotsEl);
+
+    let target = 0, cur = 0, shown = -1, visible = false, raf = 0, st = null, auto = null;
+    function caption(i) {
+      if (i === shown) return; shown = i;
+      dots.forEach((d, k) => { d.classList.toggle('on', k === i); d.setAttribute('aria-selected', k === i); });
+      const s = steps[i];
+      gsap.to(cap, { opacity: 0, y: 14, duration: 0.18, ease: 'power2.in', overwrite: true, onComplete: () => {
+        $('.strat-day', cap).textContent = s.day; $('h3', cap).textContent = s.title; $('p', cap).textContent = s.text;
+        gsap.to(cap, { opacity: 1, y: 0, duration: 0.5, ease: 'expo.out' });
+      } });
+    }
+    function goTo(i) {
+      if (st && !mob()) { const y = st.start + (st.end - st.start) * (i / (N - 1)); lenis ? lenis.scrollTo(y, { duration: 1.2 }) : scrollTo({ top: y, behavior: 'smooth' }); }
+      else { target = i; caption(i); restartAuto(); }
+    }
+    function restartAuto() { clearInterval(auto); if (mob()) auto = setInterval(() => { target = (Math.round(target) + 1) % N; caption(target); }, 3400); }
+
+    let px = 0, py = 0, tx = 0, ty = 0;
+    if (finePointer) sec.addEventListener('pointermove', e => { tx = e.clientX / innerWidth - 0.5; ty = e.clientY / innerHeight - 0.5; });
+
+    function size() {
+      const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.setSize(w, h, false);
+      camera.aspect = w / h; camera.fov = w / h < 1 ? 46 : 32; camera.updateProjectionMatrix();
+    }
+    function frame(t) {
+      raf = visible ? requestAnimationFrame(frame) : 0;
+      // shortest way round the ring towards the target step
+      let d = target - cur; if (mob()) { d = ((d % N) + N * 1.5) % N - N / 2; }
+      cur += d * 0.08;
+      px += (tx - px) * 0.05; py += (ty - py) * 0.05;
+      const time = t * 0.001;
+      items.forEach((it, i) => {
+        const a = (i - cur) * (Math.PI * 2 / N);
+        it.position.set(Math.sin(a) * R, 0.32, Math.cos(a) * R - R);
+        const front = Math.max(0, Math.cos(a)), s = 0.58 + front * 0.4;
+        it.scale.setScalar(s);
+        it.userData.obj.rotation.y = time * 0.5 + it.userData.phase + px * 0.8;
+        it.position.y += Math.sin(time * 1.4 + it.userData.phase) * 0.06;
+      });
+      ring.rotation.x = py * 0.12;
+      renderer.render(scene, camera);
+    }
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible && !raf) { size(); raf = requestAnimationFrame(frame); } });
+    io.observe(sec);
+    addEventListener('resize', () => { size(); restartAuto(); });
+
+    caption(0);
+    mm.add('(min-width: 861px)', () => {
+      st = ScrollTrigger.create({
+        trigger: '.strategy-pin', start: 'top top', end: () => '+=' + innerHeight * 2.6, pin: true, scrub: true, anticipatePin: 1, invalidateOnRefresh: true,
+        onUpdate: self => { target = self.progress * (N - 1); caption(Math.round(target)); }
+      });
+      gsap.from(['.strat-head > *', '.strat-caption', '.strat-dots', '.strat-cta'], { y: 40, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: 0.08, scrollTrigger: { trigger: sec, start: 'top 70%' } });
+      return () => { st.kill(); st = null; };
     });
-    tl.to('.strat-title.top span', { xPercent: 0, rotationY: 0, opacity: 1, duration: 0.5, ease: 'power3.out' }, 0)
-      .to(deckCards, { y: 0, rotationX: 0, opacity: 1, duration: 0.45, stagger: 0.05, ease: 'power3.out' }, 0.1)
-      .to(deckCards, { x: i => fan(i).x, y: i => fan(i).y, rotation: i => fan(i).rotation, rotationY: i => fan(i).rotationY, z: i => fan(i).z, duration: 0.6, ease: 'power2.inOut' }, 0.6)
-      .to('.strat-title.bottom span', { xPercent: 0, rotationY: 0, opacity: 1, duration: 0.5, ease: 'power3.out' }, 0.75)
-      .to(['.strat-cta', '.strat-hint'], { opacity: 1, y: 0, duration: 0.3, stagger: 0.05 }, 1.05)
-      .to({}, { duration: 0.25 });
-
-    const deck = $('#deck');
-    const onMove = e => {
-      const px = e.clientX / innerWidth - 0.5, py = e.clientY / innerHeight - 0.5;
-      gsap.to(deck, { rotationY: px * 14, rotationX: -py * 10, duration: 1, ease: 'power3.out' });
-    };
-    if (finePointer) $('.strategy-pin').addEventListener('pointermove', onMove);
-    return () => {
-      gsap.set([deckCards, '.strat-title span', '.strat-cta', '.strat-hint', deck], { clearProps: 'all' });
-      $('.strategy-pin').removeEventListener('pointermove', onMove);
-    };
-  });
-  mm.add('(max-width: 860px)', () => {
-    gsap.from('.strat-title span', { yPercent: 60, rotationX: -60, opacity: 0, duration: 1.2, ease: 'expo.out', stagger: 0.2, scrollTrigger: { trigger: '.strategy', start: 'top 75%' } });
-  });
-  deckCards.forEach(c => c.addEventListener('click', () => c.classList.toggle('flipped')));
+    mm.add('(max-width: 860px)', () => { restartAuto(); return () => clearInterval(auto); });
+  })();
 
   /* ---------- Reviews: quotes sharpen into focus, score counts up, thumbs follow the pointer ---------- */
   (function reviews() {
@@ -1263,7 +1370,6 @@
         scrollTrigger: { trigger: sec, start: 'top 85%', end: 'top 25%', scrub: true }
       });
       gsap.from($$('.founder-copy > *', sec), { y: 46, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: 0.09, scrollTrigger: { trigger: '.founder-copy', start: 'top 78%' } });
-      gsap.from('.fp-mono', { yPercent: 40, opacity: 0, duration: 1.6, ease: 'expo.out', scrollTrigger: { trigger: frame, start: 'top 75%' } });
     }
     if (finePointer) {
       frame.addEventListener('pointermove', e => {
@@ -1273,6 +1379,51 @@
       });
       frame.addEventListener('pointerleave', () => gsap.to(frame, { rotationX: 0, rotationY: 0, duration: 1, ease: 'elastic.out(1, .5)' }));
     }
+  })();
+
+  /* ---------- Founder portrait: grey halftone dots that swell near the pointer ---------- */
+  (function founderDots() {
+    const cv = $('#fpDots'); if (!cv) return;
+    const ctx = cv.getContext('2d'), img = new Image();
+    let cells = [], W = 0, H = 0, mx = -1e4, my = -1e4, reveal = reduced ? 1 : 0, raf = 0, ready = false;
+    function layout() {
+      const r = cv.getBoundingClientRect(); W = r.width; H = r.height; if (!W || !img.width) return;
+      const dpr = Math.min(devicePixelRatio || 1, 2); cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const s = Math.min(W * 0.92 / img.width, H * 0.95 / img.height), iw = img.width * s, ih = img.height * s, ox = (W - iw) / 2, oy = H - ih;
+      const step = W < 420 ? 4.5 : 5.5, cols = Math.ceil(iw / step), rows = Math.ceil(ih / step);
+      const off = document.createElement('canvas'); off.width = cols; off.height = rows;
+      const o = off.getContext('2d'); o.drawImage(img, 0, 0, cols, rows);
+      const d = o.getImageData(0, 0, cols, rows).data;
+      cells = [];
+      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+        const k = (y * cols + x) * 4, a = d[k + 3] / 255; if (a < 0.12) continue;
+        const l = d[k] / 255;
+        cells.push({ x: ox + x * step + (y % 2 ? step / 2 : 0), y: oy + y * step, r: step * 0.52 * (0.16 + 0.84 * l) * Math.min(1, a * 1.25), l });
+      }
+      ready = true; ask();
+    }
+    function draw() {
+      raf = 0; ctx.clearRect(0, 0, W, H);
+      const R = 95, edge = reveal * (H + 260);
+      let moving = false;
+      for (const c of cells) {
+        const f = Math.min(1, Math.max(0, (edge - (H - c.y)) / 260)); if (!f) continue;
+        const dx = c.x - mx, dy = c.y - my, dd = dx * dx + dy * dy, b = dd < R * R ? 1 - Math.sqrt(dd) / R : 0;
+        const v = Math.round(110 + c.l * 110 + b * 60);
+        ctx.fillStyle = `rgb(${v},${v},${v + 6})`;
+        ctx.beginPath(); ctx.arc(c.x, c.y, c.r * f * (1 + b * 0.7), 0, 6.283); ctx.fill();
+      }
+      if (reveal < 1) moving = true;
+      if (moving) ask();
+    }
+    function ask() { if (!raf && ready) raf = requestAnimationFrame(draw); }
+    img.onload = layout; img.src = 'assets/founder.png';
+    addEventListener('resize', () => requestAnimationFrame(layout));
+    if (finePointer) {
+      cv.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; ask(); });
+      cv.addEventListener('pointerleave', () => { mx = my = -1e4; ask(); });
+    }
+    if (!reduced) ScrollTrigger.create({ trigger: cv, start: 'top 80%', once: true, onEnter: () => gsap.to({}, { duration: 2, onUpdate() { reveal = this.progress(); ask(); } }) });
   })();
 
   /* ---------- A few white grains drift across the whole site and shy away from the pointer ---------- */
@@ -1534,17 +1685,16 @@
       const sr = svg.getBoundingClientRect();
       const add = el => { el.setAttribute('class', 'fl-shade'); mask.insertBefore(el, holeEl); };
       // services: no line at all; pinned signal and strategy: softened throughout
-      [['#services', 'flowCutGrad'], ['#signal', 'flowDimGrad'], ['#strategy', 'flowDimGrad']].forEach(([sel, grad]) => {
+      [['#services', 'flowCutGrad'], ['#signal', 'flowDimGrad'], ['#strategy', 'flowCutGrad']].forEach(([sel, grad]) => {
         const sec = $(sel); if (!sec) return;
         const box = sec.closest('.pin-spacer') || sec, r = box.getBoundingClientRect(), pad = grad === 'flowCutGrad' ? 220 : 160;
         add(mk('rect', { x: 0, y: r.top - sr.top - pad, width: W, height: r.height + pad * 2, fill: `url(#${grad})` }));
       });
       // the contact form box: no line over it at all (measured without its entrance offset)
-      const cf = $('.contact-form');
-      if (cf) {
-        const r = cf.getBoundingClientRect(), dy = parseFloat(gsap.getProperty(cf, 'y')) || 0, p = 26;
+      $$('.contact-form, #fpFrame').forEach(cf => {
+        const r = cf.getBoundingClientRect(), dy = parseFloat(gsap.getProperty(cf, 'y')) || 0, p = 30;
         add(mk('rect', { x: r.left - sr.left - p, y: r.top - dy - sr.top - p, width: r.width + p * 2, height: r.height + p * 2, rx: 40, fill: '#000' }));
-      }
+      });
       // every block of text elsewhere dims the line passing behind it
       $$('main h1, main h2, main h3, main h4, main p, main blockquote, main li, main .label, main .plan-wk, main .score-num').forEach(el => {
         if (el.closest('.pin-spacer, #services, #signal, #strategy, .plan-card, .contact-form')) return;

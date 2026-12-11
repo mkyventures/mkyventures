@@ -1099,3 +1099,46 @@ em.red, .logo span, .loader-word .dot, .marquee i, .svc-tag, .strat-title.bottom
   opacity: calc(.5 + var(--h, 0) * .5); }
 @keyframes starTwinkle { 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .pstar { animation: none; opacity: .7; } }
+
+/* ==========================================================
+   Strategy: 3D carousel of the five steps (replaces the card deck)
+   ========================================================== */
+.strategy-pin { display: block; position: relative; height: 100vh; min-height: 640px; overflow: hidden; padding: 0; perspective: none; }
+.strat-bokeh { position: absolute; inset: 0; pointer-events: none; }
+.strat-bokeh i { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .5; mix-blend-mode: screen; animation: bokehDrift 18s ease-in-out infinite alternate; }
+.strat-bokeh i:nth-child(1) { width: 34vw; height: 34vw; left: 30%; top: 22%; background: radial-gradient(circle, rgba(212,21,20,.55), transparent 65%); }
+.strat-bokeh i:nth-child(2) { width: 22vw; height: 22vw; left: 8%; top: 8%; background: radial-gradient(circle, rgba(255,90,60,.35), transparent 65%); animation-duration: 22s; }
+.strat-bokeh i:nth-child(3) { width: 18vw; height: 18vw; right: 6%; top: 12%; background: radial-gradient(circle, rgba(255,120,80,.3), transparent 65%); animation-duration: 15s; }
+.strat-bokeh i:nth-child(4) { width: 26vw; height: 26vw; right: 14%; bottom: 4%; background: radial-gradient(circle, rgba(212,21,20,.4), transparent 65%); animation-duration: 25s; }
+.strat-bokeh i:nth-child(5) { width: 12vw; height: 12vw; left: 18%; bottom: 14%; background: radial-gradient(circle, rgba(255,160,120,.28), transparent 65%); animation-duration: 13s; }
+.strat-bokeh i:nth-child(6) { width: 9vw; height: 9vw; left: 62%; top: 8%; background: radial-gradient(circle, rgba(255,200,170,.25), transparent 65%); animation-duration: 11s; }
+@keyframes bokehDrift { to { transform: translate(4vw, -3vh) scale(1.15); } }
+.strat-head { position: absolute; top: clamp(90px, 13vh, 130px); left: calc(var(--pad) + 30px); z-index: 2; max-width: 640px; }
+.strat-heading { font-size: clamp(36px, 4vw, 66px); line-height: 1.02; letter-spacing: -.03em; font-weight: 700; margin-top: 12px; }
+.strat-sub { margin-top: 12px; color: var(--muted); font-size: 16px; }
+.strat-gl { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; display: block; }
+.strat-caption { position: absolute; left: 50%; bottom: clamp(96px, 15vh, 140px); translate: -50% 0; z-index: 2; text-align: center; width: min(520px, 86vw); }
+.strat-day { font-size: 11px; color: #ff5a4f; letter-spacing: .1em; text-transform: uppercase; }
+.strat-caption h3 { font-size: clamp(26px, 2.4vw, 38px); letter-spacing: -.02em; margin-top: 8px; }
+.strat-caption p { margin-top: 10px; font-size: 15px; line-height: 1.55; color: var(--muted); }
+.strat-dots { position: absolute; left: 50%; bottom: clamp(60px, 9vh, 90px); translate: -50% 0; z-index: 2; display: flex; gap: 10px; }
+.strat-dots button { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 100px; background: rgba(226,234,250,.3); cursor: pointer; transition: width .4s, background .4s; }
+.strat-dots button.on { width: 26px; background: #D41514; box-shadow: 0 0 10px rgba(212,21,20,.7); }
+.strategy-pin .strat-cta { position: absolute; right: var(--pad); bottom: clamp(52px, 8vh, 80px); z-index: 2; }
+.strat-steps { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 860px) {
+  .strategy-pin { height: 100svh; min-height: 620px; }
+  .strat-head { left: var(--pad); right: var(--pad); top: 84px; }
+  .strat-caption { bottom: 130px; }
+  .strat-dots { bottom: 100px; }
+  .strategy-pin .strat-cta { left: 50%; right: auto; translate: -50% 0; bottom: 30px; }
+}
+@media (prefers-reduced-motion: reduce) { .strat-bokeh i { animation: none; } }
+
+/* loader: layered line ridges behind the wordmark */
+.loader-waves { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.loader-inner { z-index: 1; }
+.loader-word span { text-shadow: 0 10px 60px rgba(0,0,0,.6); }
+
+/* founder portrait as halftone */
+.fp-dots { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
