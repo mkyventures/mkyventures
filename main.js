@@ -1242,7 +1242,7 @@
         trigger: '.strategy-pin', start: 'top top', end: () => '+=' + innerHeight * 2.6, pin: true, scrub: true, anticipatePin: 1, invalidateOnRefresh: true,
         onUpdate: self => { target = self.progress * (N - 1); caption(Math.round(target)); }
       });
-      gsap.from(['.strat-head > *', '.strat-caption', '.strat-dots', '.strat-cta'], { y: 40, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: 0.08, scrollTrigger: { trigger: sec, start: 'top 70%' } });
+      gsap.from(['.strat-head > *', '.strat-caption', '.strat-dots'], { y: 40, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: 0.08, scrollTrigger: { trigger: sec, start: 'top 70%' } });
       return () => { st.kill(); st = null; };
     });
     mm.add('(max-width: 860px)', () => { restartAuto(); return () => clearInterval(auto); });
@@ -1428,6 +1428,50 @@
   })();
 
   /* ---------- A few white grains drift across the whole site and shy away from the pointer ---------- */
+  /* ---------- Plan tiles: mini analytics dashboards (sample figures), in DOM order ---------- */
+  (function planViz() {
+    const tiles = $$('.plan-tile'); if (!tiles.length) return;
+    const D = [
+      { t: 'Clicks · 28 days', v: '1.2k', d: '+86%', line: [[4, 5, 4, 7, 6, 9, 8, 12, 11, 15, 14, 19, 22, 26], [10, 12, 11, 14, 15, 17, 16, 20, 22, 23, 25, 27, 29, 31]] },
+      { t: 'Core Web Vitals', v: 'Good', rows: [['LCP', 88, '1.2s'], ['INP', 92, '96ms'], ['CLS', 96, '0.02']] },
+      { t: 'Load time', v: '−75%', rows: [['Before', 100, '4.8s'], ['After', 25, '1.2s']] },
+      { t: 'Impressions', v: '48.6k', d: '+212%', line: [[3, 4, 4, 6, 5, 8, 10, 9, 13, 16, 18, 22, 27, 31]] },
+      { t: 'AI citations', v: '37', d: '+29', bars: [2, 3, 3, 5, 6, 8, 9, 12, 14, 17] },
+      { t: 'Ranking keywords', v: '140', rows: [['Top 3', 24, '18'], ['4–10', 61, '46'], ['11–20', 100, '76']] },
+      { t: 'Reel views', v: '48k', d: '+3.1×', bars: [6, 9, 7, 12, 10, 18, 14, 22, 48] },
+      { t: 'Authority score', v: '38', d: '+17', ring: 38 },
+      { t: 'ROAS', v: '4.2×', d: '+1.6', line: [[12, 11, 14, 13, 16, 18, 17, 21, 23, 22, 26, 29]] },
+      { t: 'Avg. CTR', v: '4.6%', d: '+18%', line: [[14, 15, 13, 16, 17, 16, 19, 20, 19, 22, 24, 25]] },
+      { t: 'Q2 progress', v: '62%', rows: [['Content', 80, '12/15'], ['Links', 60, '64'], ['Reviews', 45, '120']] },
+      { t: 'Organic traffic', v: '+340%', line: [[3, 3, 4, 5, 5, 7, 8, 10, 12, 15, 19, 24, 30]] }
+    ];
+    const path = (s, max) => s.map((v, i) => `${(i / (s.length - 1) * 100).toFixed(1)},${(32 - v / max * 28).toFixed(1)}`).join(' L');
+    const chart = c => {
+      if (c.line) {
+        const max = Math.max(...c.line.flat());
+        return `<svg class="pv-line" viewBox="0 0 100 34" preserveAspectRatio="none"><defs><linearGradient id="pvg${c.i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff3b30" stop-opacity=".35"/><stop offset="1" stop-color="#ff3b30" stop-opacity="0"/></linearGradient></defs>` +
+          `<path d="M${path(c.line[0], max)} L100,34 L0,34Z" fill="url(#pvg${c.i})"/>` +
+          c.line.map((s, k) => `<path d="M${path(s, max)}" fill="none" stroke="${k ? 'rgba(237,237,234,.55)' : '#ff4a3d'}" stroke-width="1.4" stroke-linejoin="round"/>`).join('') + '</svg>';
+      }
+      if (c.bars) {
+        const max = Math.max(...c.bars), w = 100 / c.bars.length;
+        return `<svg class="pv-bars" viewBox="0 0 100 34" preserveAspectRatio="none">` + c.bars.map((v, i) => {
+          const h = Math.max(2, v / max * 32);
+          return `<rect x="${(i * w + w * 0.18).toFixed(1)}" y="${(34 - h).toFixed(1)}" width="${(w * 0.64).toFixed(1)}" height="${h.toFixed(1)}" rx="1" style="transition-delay:${i * 60}ms" fill="${i === c.bars.length - 1 ? '#ff4a3d' : 'rgba(237,237,234,.35)'}"/>`;
+        }).join('') + '</svg>';
+      }
+      if (c.ring) return `<svg class="pv-ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" class="bg"/><circle cx="20" cy="20" r="16" class="fg" pathLength="100" style="--v:${c.ring}"/></svg>`;
+      return '<ul class="pv-rows">' + c.rows.map(([l, p, v], i) => `<li><span>${l}</span><i><b style="--w:${p}%;transition-delay:${i * 120}ms"></b></i><em>${v}</em></li>`).join('') + '</ul>';
+    };
+    tiles.forEach((tile, i) => {
+      const c = D[i]; if (!c) return; c.i = i;
+      tile.classList.add('has-viz'); if (c.ring) tile.classList.add('is-ring');
+      tile.insertAdjacentHTML('afterbegin', `<div class="pv" aria-hidden="true"><div class="pv-head"><span>${c.t}</span><b>${c.v}${c.d ? `<em>${c.d}</em>` : ''}</b></div>${chart(c)}</div>`);
+    });
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('pv-on'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -10% 0px' });
+    tiles.forEach(t => io.observe(t));
+  })();
+
   /* ---------- Site-wide layered strands: a faint echo of the loader, drifting with scroll ---------- */
   (function siteStrands() {
     const cv = document.getElementById('strands'); if (!cv) return;
@@ -1751,7 +1795,7 @@
         add(mk('rect', { x: 0, y: r.top - sr.top - pad, width: W, height: r.height + pad * 2, fill: `url(#${grad})` }));
       });
       // the contact form box: no line over it at all (measured without its entrance offset)
-      $$('.contact-form, #fpFrame').forEach(cf => {
+      $$('.contact-form, .contact-side, #fpFrame').forEach(cf => {
         const r = cf.getBoundingClientRect(), dy = parseFloat(gsap.getProperty(cf, 'y')) || 0, p = 30;
         add(mk('rect', { x: r.left - sr.left - p, y: r.top - dy - sr.top - p, width: r.width + p * 2, height: r.height + p * 2, rx: 40, fill: '#000' }));
       });
