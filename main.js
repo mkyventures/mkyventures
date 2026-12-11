@@ -1389,16 +1389,17 @@
     function layout() {
       const r = cv.getBoundingClientRect(); W = r.width; H = r.height; if (!W || !img.width) return;
       const dpr = Math.min(devicePixelRatio || 1, 2); cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const s = Math.min(W * 0.92 / img.width, H * 0.95 / img.height), iw = img.width * s, ih = img.height * s, ox = (W - iw) / 2, oy = H - ih;
-      const step = W < 420 ? 4.5 : 5.5, cols = Math.ceil(iw / step), rows = Math.ceil(ih / step);
+      // fill the frame edge to edge (cover), head near the top
+      const s = Math.max(W / img.width, H / img.height), iw = img.width * s, ih = img.height * s, ox = (W - iw) / 2, oy = H * 0.03;
+      const step = W < 420 ? 3.4 : 4, cols = Math.ceil(iw / step), rows = Math.ceil(ih / step);
       const off = document.createElement('canvas'); off.width = cols; off.height = rows;
       const o = off.getContext('2d'); o.drawImage(img, 0, 0, cols, rows);
       const d = o.getImageData(0, 0, cols, rows).data;
       cells = [];
       for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-        const k = (y * cols + x) * 4, a = d[k + 3] / 255; if (a < 0.12) continue;
+        const k = (y * cols + x) * 4, a = d[k + 3] / 255; if (a < 0.12 || oy + y * step > H + step) continue;
         const l = d[k] / 255;
-        cells.push({ x: ox + x * step + (y % 2 ? step / 2 : 0), y: oy + y * step, r: step * 0.52 * (0.16 + 0.84 * l) * Math.min(1, a * 1.25), l });
+        cells.push({ x: ox + x * step + (y % 2 ? step / 2 : 0), y: oy + y * step, r: step * 0.58 * (0.08 + 0.92 * l) * Math.min(1, a * 1.25), l });
       }
       ready = true; ask();
     }
@@ -1409,7 +1410,7 @@
       for (const c of cells) {
         const f = Math.min(1, Math.max(0, (edge - (H - c.y)) / 260)); if (!f) continue;
         const dx = c.x - mx, dy = c.y - my, dd = dx * dx + dy * dy, b = dd < R * R ? 1 - Math.sqrt(dd) / R : 0;
-        const v = Math.round(110 + c.l * 110 + b * 60);
+        const v = Math.min(255, Math.round(70 + c.l * 175 + b * 40));
         ctx.fillStyle = `rgb(${v},${v},${v + 6})`;
         ctx.beginPath(); ctx.arc(c.x, c.y, c.r * f * (1 + b * 0.7), 0, 6.283); ctx.fill();
       }
@@ -1427,6 +1428,65 @@
   })();
 
   /* ---------- A few white grains drift across the whole site and shy away from the pointer ---------- */
+  /* ---------- Site-wide layered strands: a faint echo of the loader, drifting with scroll ---------- */
+  (function siteStrands() {
+    const cv = document.getElementById('strands'); if (!cv) return;
+    const ctx = cv.getContext('2d');
+    let W, H, CH, total, drawn, ridges, raf = 0;
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const crest = (r, x) => { const u = x / W; return CH * (r.base - r.a * Math.sin(u * Math.PI * r.f + r.p) - r.b * Math.sin(u * Math.PI * r.f2 + r.p2)); };
+    const slope = (r, x) => (crest(r, x + 4) - crest(r, x - 4)) / 8;
+    // canvas is taller than the screen so the layers can slide up as the page scrolls
+    function setup() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25), mob = innerWidth < 861;
+      W = innerWidth; H = innerHeight; CH = Math.round(H * 1.6);
+      cv.width = W * dpr; cv.height = CH * dpr; cv.style.height = CH + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, CH);
+      ridges = [
+        { base: 0.36, a: 0.08, f: 1.1, p: 2.1, b: 0.03, f2: 3.1, p2: 0.4, gain: 0.5 },
+        { base: 0.62, a: 0.09, f: 1.4, p: 0.6, b: 0.035, f2: 3.8, p2: 1.7, gain: 0.75 },
+        { base: 0.88, a: 0.07, f: 1.7, p: 3.3, b: 0.03, f2: 4.4, p2: 2.2, gain: 1.0 }
+      ];
+      total = mob ? 3500 : 9000; drawn = 0;
+    }
+    function light(x, y) {
+      let L = 0.12 + 0.06 * Math.sin(x * 0.006 + y * 0.004), layer = -1;
+      ridges.forEach((r, i) => {
+        const d = y - crest(r, x);
+        if (d >= 0) { L = r.gain * (0.2 + 0.8 * Math.exp(-d / (CH * 0.1))); layer = i; }
+        else if (d > -CH * 0.04) L *= 0.3 + 0.7 * (-d / (CH * 0.04));
+      });
+      return { L: Math.max(0, Math.min(1, L)), layer };
+    }
+    function strand() {
+      let x = rnd(-20, W + 20), y;
+      if (Math.random() < 0.6) { const r = ridges[(Math.random() * 3) | 0]; y = crest(r, x) + rnd(-3, CH * 0.03); } else y = rnd(-20, CH + 20);
+      const { L, layer } = light(x, y), len = rnd(50, 170), step = 4, sl = layer >= 0 ? slope(ridges[layer], x) : 0;
+      ctx.beginPath(); ctx.moveTo(x, y);
+      for (let s = 0; s < len; s += step) {
+        const a = Math.PI / 2 + Math.atan(sl) * 0.9 + 0.42 * Math.sin(x * 0.0035 + y * 0.0026) + 0.14 * Math.sin(y * 0.009 - x * 0.002);
+        x += Math.cos(a) * step; y += Math.sin(a) * step; ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = `rgba(${Math.round(80 + 175 * L)},${Math.round(12 + 80 * Math.pow(L, 1.6))},${Math.round(8 + 30 * L)},${(0.05 + 0.16 * L).toFixed(3)})`;
+      ctx.lineWidth = rnd(0.5, 1); ctx.stroke();
+    }
+    // draw in small batches when the browser is idle so scrolling never stutters
+    function grow() {
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 300 && drawn < total; i++, drawn++) strand();
+      if (drawn < total) raf = requestAnimationFrame(grow);
+    }
+    function place() {
+      const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+      cv.style.transform = `translate3d(0, ${(-(scrollY / max) * (CH - H)).toFixed(1)}px, 0)`;
+    }
+    function start() { cancelAnimationFrame(raf); setup(); place(); raf = requestAnimationFrame(grow); }
+    start();
+    addEventListener('scroll', place, { passive: true });
+    let rw = innerWidth, t;
+    addEventListener('resize', () => { if (innerWidth === rw) return; rw = innerWidth; clearTimeout(t); t = setTimeout(start, 250); });
+  })();
+
   (function grains() {
     const cv = document.createElement('canvas'); cv.id = 'grains'; cv.setAttribute('aria-hidden', 'true');
     document.body.prepend(cv);

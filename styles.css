@@ -1146,3 +1146,7 @@ em.red, .logo span, .loader-word .dot, .marquee i, .svc-tag, .strat-title.bottom
 .loader-waves { animation: furDrift 9s ease-in-out infinite alternate; transform-origin: 60% 70%; }
 @keyframes furDrift { from { transform: scale(1) translate3d(0, 0, 0); } to { transform: scale(1.06) translate3d(-1.5%, -1%, 0); } }
 @media (prefers-reduced-motion: reduce) { .loader-waves { animation: none; } }
+/* site-wide layered strands: faint, behind everything, faded at the top so headings stay crisp */
+#strands { position: fixed; left: 0; top: 0; width: 100vw; z-index: -1; pointer-events: none; display: block; opacity: .48;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 100%); mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 100%); will-change: transform; }
+@media (max-width: 860px) { #strands { opacity: .38; } }
