@@ -60,41 +60,60 @@
     </div>
     <canvas class="loader-waves" id="loaderWaves"></canvas>
     <script>
-      /* Loader: layered ridges of fine crimson lines, drifting like silk (runs before the main scripts) */
+      /* Loader: thousands of fine strands combed into layered, glowing dunes (runs before the main scripts) */
       (function () {
         var cv = document.getElementById('loaderWaves'); if (!cv) return;
-        var ctx = cv.getContext('2d'), W, H, dpr, rows, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        function size() {
-          dpr = Math.min(window.devicePixelRatio || 1, 1.5); W = innerWidth; H = innerHeight;
+        var ctx = cv.getContext('2d'), W, H, mob, total, drawn, ridges, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        function rnd(a, b) { return a + Math.random() * (b - a); }
+        // two dune crests: a dim one behind, a bright one in front
+        function crest(r, x) { var u = x / W; return H * (r.base - r.a * Math.sin(u * Math.PI * r.f + r.p) - r.b * Math.sin(u * Math.PI * r.f2 + r.p2)); }
+        function slope(r, x) { return (crest(r, x + 4) - crest(r, x - 4)) / 8; }
+        function setup() {
+          var dpr = Math.min(window.devicePixelRatio || 1, 1.5); W = innerWidth; H = innerHeight; mob = W < 861;
           cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          rows = W < 861 ? 60 : 104;
+          ridges = [
+            { base: 0.5, a: 0.16, f: 1.25, p: 0.5, b: 0.06, f2: 3.4, p2: 1.1, gain: 0.55 },
+            { base: 0.74, a: 0.13, f: 1.6, p: 2.4, b: 0.05, f2: 4.2, p2: 0.3, gain: 1.0 }
+          ];
+          var g = ctx.createLinearGradient(0, 0, 0, H);
+          g.addColorStop(0, '#120604'); g.addColorStop(0.5, '#0d0605'); g.addColorStop(1, '#0a0a0b');
+          ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+          total = mob ? 11000 : 26000; drawn = 0;
         }
-        function ridge(x, i, t) {
-          return Math.sin(x * 0.0042 + i * 0.19 + t * 0.55) * 0.55 + Math.sin(x * 0.0019 - t * 0.32 + i * 0.07) * 1.0
-               + Math.sin(x * 0.0093 + t * 0.9 + i * 0.41) * 0.22 + Math.sin(x * 0.0007 + i * 0.03 + 1.3) * 0.9;
-        }
-        function draw(ms) {
-          if (!document.body.contains(cv)) return;
-          var t = ms * 0.001, step = W < 861 ? 10 : 7;
-          ctx.fillStyle = '#0b0b0c'; ctx.fillRect(0, 0, W, H);
-          for (var i = 0; i < rows; i++) {
-            var k = i / (rows - 1), base = H * (0.28 + k * 0.82), amp = H * (0.035 + k * 0.11);
-            ctx.beginPath();
-            for (var x = -step; x <= W + step; x += step) {
-              var env = 0.55 + 0.45 * Math.sin((x / W) * Math.PI * 1.1 + 0.4);
-              var y = base - (ridge(x, i, t) + 1.6) * amp * env;
-              if (x < 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-            }
-            // fill below each line so nearer ridges hide the ones behind
-            ctx.lineTo(W + step, H); ctx.lineTo(-step, H); ctx.closePath();
-            ctx.fillStyle = 'rgba(11, 11, 12, ' + (0.55 + k * 0.4) + ')'; ctx.fill();
-            var r = Math.round(150 + k * 105), g = Math.round(18 + k * 70), b = Math.round(14 + k * 40);
-            ctx.strokeStyle = 'rgba(' + r + ',' + g + ',' + b + ',' + (0.18 + k * 0.62) + ')';
-            ctx.lineWidth = 0.6 + k * 0.7; ctx.stroke();
+        // light at a point: lit just below each crest, a dark gap just above it, soft bands in the sky
+        function light(x, y) {
+          var L = 0.2 + 0.1 * Math.sin(x * 0.006 + y * 0.004) + 0.07 * Math.sin(x * 0.0017 - y * 0.006), layer = -1;
+          for (var i = 0; i < ridges.length; i++) {
+            var r = ridges[i], d = y - crest(r, x);
+            if (d >= 0) { L = r.gain * (0.25 + 0.75 * Math.exp(-d / (H * 0.22))) * (0.75 + 0.25 * Math.sin(x * 0.011 + i)); layer = i; }
+            else if (d > -H * 0.08) L *= 0.35 + 0.65 * (-d / (H * 0.08));
           }
-          if (!still) requestAnimationFrame(draw);
+          return { L: Math.max(0, Math.min(1, L)), layer: layer };
         }
-        size(); addEventListener('resize', size); requestAnimationFrame(draw);
+        function strand() {
+          var x, y, onCrest = Math.random() < 0.55;
+          if (onCrest) { var r = ridges[Math.random() < 0.35 ? 0 : 1]; x = rnd(-20, W + 20); y = crest(r, x) + rnd(-4, H * 0.05); }
+          else { x = rnd(-20, W + 20); y = rnd(-20, H + 20); }
+          var info = light(x, y), L = info.L, len = info.layer >= 0 ? rnd(70, mob ? 170 : 260) : rnd(50, 160), step = 4;
+          var sl = info.layer >= 0 ? slope(ridges[info.layer], x) : 0;
+          ctx.beginPath(); ctx.moveTo(x, y);
+          for (var s = 0; s < len; s += step) {
+            var a = Math.PI / 2 + Math.atan(sl) * 0.9 + 0.42 * Math.sin(x * 0.0035 + y * 0.0026) + 0.14 * Math.sin(y * 0.009 - x * 0.002);
+            x += Math.cos(a) * step; y += Math.sin(a) * step; ctx.lineTo(x, y);
+          }
+          var r8 = Math.round(70 + 185 * L), g8 = Math.round(10 + 95 * Math.pow(L, 1.6)), b8 = Math.round(6 + 34 * L);
+          ctx.strokeStyle = 'rgba(' + r8 + ',' + g8 + ',' + b8 + ',' + (0.07 + 0.2 * L).toFixed(3) + ')';
+          ctx.lineWidth = rnd(0.5, 1.1); ctx.stroke();
+        }
+        function grow() {
+          if (!document.body.contains(cv)) return;
+          ctx.globalCompositeOperation = 'lighter';
+          var n = still ? total : (mob ? 380 : 700);
+          for (var i = 0; i < n && drawn < total; i++, drawn++) strand();
+          if (drawn < total) requestAnimationFrame(grow);
+        }
+        setup(); requestAnimationFrame(grow);
+        addEventListener('resize', function () { if (document.body.contains(cv)) { setup(); requestAnimationFrame(grow); } });
       })();
     </script>
     <div class="loader-inner">

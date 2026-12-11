@@ -1142,3 +1142,7 @@ em.red, .logo span, .loader-word .dot, .marquee i, .svc-tag, .strat-title.bottom
 
 /* founder portrait as halftone */
 .fp-dots { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* loader strands drift slowly once drawn */
+.loader-waves { animation: furDrift 9s ease-in-out infinite alternate; transform-origin: 60% 70%; }
+@keyframes furDrift { from { transform: scale(1) translate3d(0, 0, 0); } to { transform: scale(1.06) translate3d(-1.5%, -1%, 0); } }
+@media (prefers-reduced-motion: reduce) { .loader-waves { animation: none; } }
