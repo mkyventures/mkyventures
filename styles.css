@@ -104,6 +104,8 @@ body.has-cursor .cursor, body.has-cursor .cursor-dot { opacity: 1; }
 .logo { font-weight: 800; font-size: 28px; letter-spacing: -.04em; display: flex; align-items: baseline; gap: 6px; line-height: 1; }
 .logo span { color: var(--crimson); margin-left: -6px; }
 .logo small { font-family: var(--mono); font-size: 10px; font-weight: 400; letter-spacing: .2em; color: var(--accent); text-transform: uppercase; }
+.logo-mark { width: .8em; height: .88em; flex: none; align-self: center; overflow: visible; }
+.logo-rule { width: 1px; height: 1.05em; flex: none; align-self: center; margin: 0 .3em; background: var(--line); }
 .nav-links { display: flex; gap: clamp(24px, 4vw, 64px); font-weight: 600; font-size: 15px; }
 .nav-links a { position: relative; overflow: hidden; display: inline-block; }
 .nav-links a::after { content: ""; position: absolute; left: 0; bottom: -2px; width: 100%; height: 1px; background: var(--crimson); transform: scaleX(0); transform-origin: right; transition: transform .45s var(--ease); }
