@@ -522,15 +522,18 @@
     onWidthResize(resize); resize();
 
     /* ---- Data labels pinned to real petal points ---- */
+    // real results from the 2026 case studies (Hindostan Archive, Anantaya Decor)
     const ANNOS = [
-      { p: [15, 0.5, 0.97], off: [-150, -70], d: 170, count: 120, suffix: '+', label: 'websites launched' },
-      { p: [12, 0.5, 0.95], off: [130, -80], d: 170, count: 3.4, dec: 1, suffix: '×', label: 'avg. organic traffic' },
-      { p: [13, 0.6, 0.9], off: [140, 50], d: 170, count: 42, prefix: '+', suffix: '%', label: 'avg. conversion lift' },
-      { p: [9, 0.5, 0.7], off: [110, 110], d: 170, count: 18, suffix: 'M', label: 'social impressions' },
-      { p: [16, 0.5, 0.85], off: [-170, 70], d: 170, count: 260, prefix: '+', suffix: '%', label: 'AI search citations' },
-      { p: [11, 0.4, 0.6], off: [-160, -10], d: 170, count: 98, suffix: '/100', label: 'avg. PageSpeed' }
+      { p: [15, 0.5, 0.97], off: [-150, -70], d: 170, count: 100, label: 'products made AI-ready' },
+      { p: [12, 0.5, 0.95], off: [130, -80], d: 170, count: 112, prefix: '+', suffix: '%', label: 'organic clicks' },
+      { p: [13, 0.6, 0.9], off: [140, 50], d: 170, count: 29, prefix: '+', suffix: '%', label: 'store conversion rate' },
+      { p: [9, 0.5, 0.7], off: [110, 110], d: 170, count: 9, prefix: '~', suffix: '×', label: 'Google search revenue' },
+      { p: [16, 0.5, 0.85], off: [-170, 70], d: 170, count: 79, prefix: '+', suffix: '%', label: 'AI visibility index' },
+      { p: [11, 0.4, 0.6], off: [-160, -10], d: 170, count: 45, prefix: '−', suffix: '%', label: 'page load time' }
     ];
-    const TINY = Array.from({ length: 12 }, (_, i) => ({ p: [(i * 5 + 3) % 17, 0.3 + Math.random() * 0.4, 0.45 + Math.random() * 0.5], base: 10 + Math.random() * 190, boxed: i % 3 === 0 }));
+    // the small figures around the flower: before/after numbers from the same case study
+    const FACTS = ['LCP 1.7s', 'INP 95ms', '1.56k clicks', '9.63k impr.', '0.45% CR', '₹2.22L rev.', '16 orders', 'FCP 1.2s', 'TTFB 0.4s', 'AI 14 → 25', '19.41k listings', 'CWV passed'];
+    const TINY = FACTS.map((fact, i) => ({ p: [(i * 5 + 3) % 17, 0.3 + Math.random() * 0.4, 0.45 + Math.random() * 0.5], fact, boxed: i % 3 === 0 }));
     // the hero labels only exist on the home page; elsewhere they go into a detached box
     const hasHero = !!$('#annos');
     const annosEl = $('#annos') || document.createElement('div');
@@ -548,7 +551,7 @@
       list.forEach(t => {
         t.dot = make(svgEl, 'circle', { r: 2 });
         t.el = document.createElement('div'); t.el.className = 'anno';
-        t.el.innerHTML = `<span class="anno-tiny ${t.boxed ? 'boxed' : ''}">${t.base.toFixed(2)}</span>`;
+        t.el.innerHTML = `<span class="anno-tiny ${t.boxed ? 'boxed' : ''}">${t.fact || t.base.toFixed(2)}</span>`;
         t.txt = t.el.firstChild;
         parentEl.appendChild(t.el);
       });
@@ -572,7 +575,7 @@
     SIG.forEach(s => { s.ring = make(sigSvg, 'circle', { r: 9, class: 'ring' }); });
 
     setInterval(() => {
-      [...TINY, ...SIG].forEach(t => { if (Math.random() < 0.5) { t.base = Math.max(0.1, t.base + (Math.random() - 0.5) * 6); t.txt.textContent = t.base.toFixed(2); } });
+      SIG.forEach(t => { if (Math.random() < 0.5) { t.base = Math.max(0.1, t.base + (Math.random() - 0.5) * 6); t.txt.textContent = t.base.toFixed(2); } });
     }, 900);
 
     const tmp = new THREE.Vector3();
