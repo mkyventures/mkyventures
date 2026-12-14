@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>About MKY Ventures — A digital growth studio</title>
+  <meta name="description" content="Meet MKY Ventures: a small, senior team of designers, developers and growth marketers, and the 90-day plan every engagement follows." />
+  <meta name="theme-color" content="#111113" />
+  <script>(function(d){try{var s=sessionStorage;if(s.getItem('mkyWipe')){d.classList.add('from-wipe');s.removeItem('mkyWipe')}s.setItem('mkyIntro','1')}catch(e){}})(document.documentElement)</script>
+  <link rel="canonical" href="https://mkyventures.in/about.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://mkyventures.in/about.html" />
+  <meta property="og:title" content="About MKY Ventures — A digital growth studio" />
+  <meta property="og:description" content="Meet MKY Ventures: a small, senior team of designers, developers and growth marketers, and the 90-day plan every engagement follows." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23A6A6A6'/%3E%3Ctext x='10' y='44' font-family='Arial' font-weight='700' font-size='30' fill='%230D0E11'%3Em%3C/text%3E%3Ccircle cx='50' cy='40' r='5' fill='%230D0E11'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://mkyventures.in/"},{"@type":"ListItem","position":2,"name":"About","item":"https://mkyventures.in/about.html"}]}</script>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
+  <script src="main.js" defer></script>
+</head>
+<body data-page="about">
+
+  <!-- WebGL canvas (fixed, lives behind every section) -->
+  <canvas id="strands" aria-hidden="true"></canvas>
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- Custom cursor -->
+  <div class="cursor" id="cursor" aria-hidden="true"><span class="cursor-label" id="cursorLabel"></span></div>
+  <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
+
+  <!-- Section index (left rail) -->
+  <nav class="rail" id="rail" aria-label="Section index">
+    <a href="#intro" data-label="Intro"><i></i><span>Intro</span></a>
+    <a href="#about" data-label="About"><i></i><span>About</span></a>
+    <a href="#cta" data-label="Let's talk"><i></i><span>Let's talk</span></a>
+  </nav>
+
+  <!-- ============ HEADER ============ -->
+  <header class="nav" id="nav">
+    <a href="index.html" class="logo" aria-label="MKY Ventures home">mky<span>.</span><small>ventures</small></a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="about.html" aria-current="page">About</a>
+      <a href="services.html">Services</a>
+      <a href="index.html#strategy">Strategy</a>
+      <a href="index.html#founder">Founder</a>
+      <a href="index.html#faq">FAQ</a>
+    </nav>
+    <a href="index.html#contact" class="btn btn-crimson magnetic nav-cta">Book a call <span class="arr">↗</span></a>
+    <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+  </header>
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="index.html">Home</a><a href="about.html" aria-current="page">About</a><a href="services.html">Services</a><a href="index.html#strategy">Strategy</a><a href="index.html#founder">Founder</a><a href="index.html#faq">FAQ</a><a href="index.html#contact">Contact</a>
+  </div>
+
+  <main>
+    <!-- ============ PAGE INTRO ============ -->
+    <section class="page-hero" id="intro" data-section="pagehero">
+      <div class="page-hero-copy">
+        <nav class="crumbs mono" aria-label="Breadcrumb"><a href="index.html">Home</a><span aria-hidden="true">/</span><span aria-current="page">About</span></nav>
+        <h1 class="page-title" data-split>The studio behind brands that get <em>found</em> &amp; <em class="red">chosen.</em></h1>
+        <p class="page-sub reveal">We design and build websites that sell, then make them rank on Google, get cited by AI and grow on social. One strategy and one team, from the first audit to the 90-day review.</p>
+        <ul class="page-facts mono reveal"><li>Websites</li><li>SEO</li><li>GEO</li><li>CRO</li><li>Social</li><li>Ads</li></ul>
+      </div>
+      <div class="scroll-hint mono">Scroll <span></span></div>
+    </section>
+
+    <!-- ============ ABOUT ============ -->
+    <section class="about" id="about" data-section="about">
+      <div class="about-head">
+        <span class="label mono">(01) — About us</span>
+        <span class="label mono">MKY Ventures® / Growth studio</span>
+      </div>
+      <p class="about-statement" id="aboutStatement">
+        We are a small, senior team of designers, developers and growth marketers. We believe a website is not a brochure, it is your <em>best salesperson</em>. So we build it to <em class="red">convert</em>, make it <em>rank</em> on Google, get it <em>cited by AI</em>, and put it in front of the right people on social, all under <em class="red">one strategy</em>.
+      </p>
+      <!-- ============ THE 90-DAY PLAN (scroll timeline) ============ -->
+      <div class="plan" id="plan">
+        <div class="plan-head">
+          <span class="mono">The 90-day plan</span>
+          <h2 class="plan-title">Your first <em>three months</em> with us.</h2>
+          <p class="plan-sub">Every engagement follows the same 12-week plan: launch fast, then rank, convert and scale, with a clear checkpoint every two weeks.</p>
+        </div>
+
+        <div class="plan-track" id="planTrack">
+          <div class="plan-line"><i></i></div>
+
+          <article class="plan-step l">
+            <div class="plan-wk"><span class="mono">Month 01</span><b>Week 01–02</b><i></i></div>
+            <div class="plan-card" data-speed="0.9"><div class="pc-in">
+              <div class="m-browser"><div class="mb-bar"><i></i><i></i><i></i><span>yourbrand.com</span><em class="mb-live">Live</em></div>
+                <div class="mb-body"><b class="w60"></b><b class="w40"></b><div class="mb-row"><span></span><span></span><span></span></div><b class="btn"></b></div></div>
+            </div></div>
+            <div class="plan-copy"><h3>The 10-day sprint</h3><p>Audit, blueprint, design and build. Your new site goes live by day ten.</p><ul class="mono"><li>Audit</li><li>Blueprint</li><li>Build</li><li>Launch</li></ul></div>
+            <div class="plan-tile kickoff" style="--x:calc(50% - 6.5vw);--y:74%;--w:13vw" data-speed="0.5"><span class="mono">Day 01 · Kick-off</span></div>
+            <div class="plan-tile" style="--x:80%;--y:58%;--w:11vw" data-speed="0.4"><span class="mono">Core Web Vitals · 90+</span></div>
+          </article>
+
+          <article class="plan-step r">
+            <div class="plan-wk"><span class="mono">Month 01</span><b>Week 03–04</b><i></i></div>
+            <div class="plan-card" data-speed="1.1"><div class="pc-in">
+              <div class="m-gauge"><svg viewBox="0 0 120 70"><path d="M10 64 A50 50 0 0 1 110 64" class="g-bg"/><path d="M10 64 A50 50 0 0 1 104 38" class="g-fg"/></svg><b>98</b><span class="mono">PageSpeed</span></div>
+              <ul class="m-check mono"><li>GA4 + events</li><li>Search Console</li><li>Google Business</li><li>Heatmaps</li></ul>
+            </div></div>
+            <div class="plan-copy"><h3>Tracking &amp; quick wins</h3><p>Analytics, speed fixes, local SEO and Google Business, so every visit is measured from week three.</p><ul class="mono"><li>GA4</li><li>Speed</li><li>Local SEO</li></ul></div>
+            <div class="plan-tile" style="--x:72%;--y:4%;--w:12vw" data-speed="1.6"><span class="mono">LCP · 1.2s</span></div>
+            <div class="plan-tile" style="--x:4%;--y:70%;--w:14vw" data-speed="0.5"><span class="mono">Checkpoint 01 ✓</span></div>
+          </article>
+
+          <article class="plan-step l">
+            <div class="plan-wk"><span class="mono">Month 02</span><b>Week 05–06</b><i></i></div>
+            <div class="plan-card" data-speed="0.8"><div class="pc-in">
+              <div class="m-serp">
+                <div class="ms-q mono">best agency near me</div>
+                <div class="ms-r on"><b>#1</b><span>yourbrand.com</span><em class="mono">Cited by AI</em></div>
+                <div class="ms-r"><b>#2</b><span></span></div><div class="ms-r"><b>#3</b><span></span></div>
+              </div>
+            </div></div>
+            <div class="plan-copy"><h3>SEO &amp; GEO groundwork</h3><p>Technical SEO, schema and llms.txt, plus the first content cluster, written to rank on Google and get cited by AI.</p><ul class="mono"><li>Schema</li><li>Content</li><li>AI visibility</li></ul></div>
+            <div class="plan-tile" style="--x:78%;--y:8%;--w:12vw" data-speed="1.4"><span class="mono">llms.txt ✓</span></div>
+            <div class="plan-tile" style="--x:8%;--y:64%;--w:11vw" data-speed="0.3"><span class="mono">Keywords · 140</span></div>
+          </article>
+
+          <article class="plan-step r">
+            <div class="plan-wk"><span class="mono">Month 02</span><b>Week 07–08</b><i></i></div>
+            <div class="plan-card" data-speed="1"><div class="pc-in">
+              <div class="m-cal"><div class="mc-h mono"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+                <div class="mc-g"><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i></div></div>
+            </div></div>
+            <div class="plan-copy"><h3>Content &amp; social engine</h3><p>A content calendar, reels and community management that build an audience every week.</p><ul class="mono"><li>Calendar</li><li>Reels</li><li>Community</li></ul></div>
+            <div class="plan-tile" style="--x:6%;--y:6%;--w:12vw" data-speed="1.5"><span class="mono">Reel #12 · 48k views</span></div>
+            <div class="plan-tile" style="--x:76%;--y:66%;--w:12vw" data-speed="0.4"><span class="mono">Checkpoint 02 ✓</span></div>
+          </article>
+
+          <article class="plan-step l">
+            <div class="plan-wk"><span class="mono">Month 03</span><b>Week 09–10</b><i></i></div>
+            <div class="plan-card" data-speed="0.9"><div class="pc-in">
+              <div class="m-ab"><div class="ab-col"><span class="mono">Variant A</span><b style="--h:46%"></b><em>3.1%</em></div><div class="ab-col win"><span class="mono">Variant B</span><b style="--h:78%"></b><em>4.0%</em></div><div class="ab-tag mono">B wins · +27%</div></div>
+            </div></div>
+            <div class="plan-copy"><h3>Convert &amp; advertise</h3><p>A/B tests, sharper landing pages and Google &amp; Meta campaigns aimed at the pages that already convert.</p><ul class="mono"><li>A/B tests</li><li>Landing pages</li><li>Paid ads</li></ul></div>
+            <div class="plan-tile" style="--x:80%;--y:6%;--w:11vw" data-speed="1.6"><span class="mono">ROAS · 4.2×</span></div>
+            <div class="plan-tile" style="--x:6%;--y:68%;--w:12vw" data-speed="0.5"><span class="mono">CTR +18%</span></div>
+          </article>
+
+          <article class="plan-step r">
+            <div class="plan-wk"><span class="mono">Month 03</span><b>Week 11–12</b><i></i></div>
+            <div class="plan-card" data-speed="1.1"><div class="pc-in">
+              <div class="m-chart"><span class="mono">Organic traffic · 90 days</span><svg viewBox="0 0 200 90" preserveAspectRatio="none"><path d="M0 82 C30 80 45 74 70 66 S120 48 140 34 S180 12 200 6" class="c-line"/><path d="M0 82 C30 80 45 74 70 66 S120 48 140 34 S180 12 200 6 L200 90 L0 90 Z" class="c-area"/></svg><b>+212%</b></div>
+            </div></div>
+            <div class="plan-copy"><h3>Scale &amp; review</h3><p>We double down on what works, report honest numbers and hand you the roadmap for the next quarter.</p><ul class="mono"><li>Scale</li><li>Report</li><li>Next quarter</li></ul></div>
+            <div class="plan-tile" style="--x:8%;--y:8%;--w:13vw" data-speed="1.4"><span class="mono">Q2 roadmap</span></div>
+            <div class="plan-tile" style="--x:78%;--y:62%;--w:11vw" data-speed="0.4"><span class="mono">Checkpoint 03 ✓</span></div>
+          </article>
+        </div>
+
+        <div class="plan-end">
+          <p class="plan-big"><span class="pl"><span>→ 90 days</span></span><span class="pl"><span>One growth engine, live.</span></span></p>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ============ NEXT STEP ============ -->
+    <section class="cta-band" id="cta" data-section="cta">
+      <span class="label mono">Next step</span>
+      <h2 class="cta-title" data-split>Let's make your brand <em>impossible</em> to <em class="red">ignore.</em></h2>
+      <p class="cta-sub reveal">Tell us where you are and where you want to be. We reply within one business day.</p>
+      <div class="cta-btns reveal">
+        <a href="index.html#contact" class="btn btn-crimson magnetic big">Start your project <span class="arr">↗</span></a>
+        <a href="services.html" class="btn btn-ghost magnetic big">Explore services <span class="arr">↗</span></a>
+      </div>
+      <div class="cta-contact mono reveal"><a href="mailto:business@mkyventures.in">business@mkyventures.in</a><a href="tel:+917019869591">+91 70198 69591</a><a href="tel:+918660922581">+91 86609 22581</a></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-word" id="footerWord" aria-hidden="true"><span>MKY</span><span>VENTURES</span><i class="footer-glow"></i></div>
+    <div class="footer-row">
+      <span>© 2026 MKY Ventures. All rights reserved.</span>
+      <span class="mono">Build · Rank · Convert · Grow</span>
+      <a href="#intro" class="link">Back to top ↑</a>
+    </div>
+  </footer>
+
+</body>
+</html>

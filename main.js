@@ -11,6 +11,35 @@
   const smooth = t => t * t * (3 - 2 * t);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const isMob = () => innerWidth < 861;
+  const page = document.body.dataset.page || 'home';
+  try { sessionStorage.setItem('mkyIntro', '1'); } catch (e) {}
+
+  // Phones fire "resize" every time the address bar slides in or out while scrolling.
+  // Only rebuild things when the width really changes, so scrolling never triggers heavy work.
+  const onWidthResize = fn => {
+    let w = innerWidth, t = 0;
+    addEventListener('resize', () => {
+      if (!finePointer && innerWidth === w) return;
+      w = innerWidth; cancelAnimationFrame(t); t = requestAnimationFrame(fn);
+    });
+  };
+
+  /* ---------- Page transitions: a short wipe between pages ---------- */
+  const wipeTo = href => {
+    document.documentElement.classList.add('leaving');
+    try { sessionStorage.setItem('mkyWipe', '1'); } catch (e) {}
+    setTimeout(() => { location.href = href; }, reduced ? 0 : 420);
+  };
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href]');
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || a.target === '_blank') return;
+    const url = new URL(a.href, location.href);
+    if (url.origin !== location.origin || !/(\.html|\/)$/.test(url.pathname)) return;
+    if (url.pathname === location.pathname && url.search === location.search) return; // same page: in-page anchor
+    e.preventDefault(); wipeTo(url.href);
+  });
+  addEventListener('pageshow', e => { if (e.persisted) document.documentElement.classList.remove('leaving'); });
 
   /* ---------- Fallback when CDN libraries are unavailable ---------- */
   if (!window.gsap || !window.ScrollTrigger) {
@@ -65,7 +94,7 @@
     w.appendChild(i); return w;
   }));
   const aboutEl = $('#aboutStatement');
-  splitWords(aboutEl, word => { const s = document.createElement('span'); s.className = 'aw'; s.textContent = word; return s; });
+  if (aboutEl) splitWords(aboutEl, word => { const s = document.createElement('span'); s.className = 'aw'; s.textContent = word; return s; });
 
   gsap.set('[data-split] .wi', { yPercent: 115, rotationX: -85, opacity: 0 });
 
@@ -84,7 +113,8 @@
     let renderer;
     try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); }
     catch (e) { return; }
-    renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 860 ? 1.5 : 1.75));
+    // fewer pixels on phones: the flower is small there and the GPU is shared with scrolling
+    renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 860 ? 1.25 : 1.5));
     renderer.setClearColor(0x000000, 0);
 
     const scene = new THREE.Scene();
@@ -368,7 +398,7 @@
     flower2.setOpacity(0);
 
     // Ambient particles (pollen)
-    const P = innerWidth < 860 ? 600 : 1400;
+    const P = innerWidth < 860 ? 380 : 1100;
     const pos = new Float32Array(P * 3);
     for (let i = 0; i < P; i++) {
       pos[i * 3] = (Math.random() - 0.5) * 26;
@@ -405,8 +435,11 @@
       desktop: {
         hero:     { x: 0.44, y: 0.0, s: 1.12, d: 0.3, o: 1.00 },
         get signal() { return slotState(slotL, sigD, 0.2); },
+        explore:  { x: 0.92, y: 0.5, s: 0.42, d: 0.3, o: 0.55 },
+        pagehero: { x: 0.74, y: -0.1, s: 0.82, d: 0.3, o: 1.00 },
         about:    { x: -0.62, y: 0.25, s: 0.62, d: 0.3, o: 0.9 },
         services: { x: 0.70, y: 0.62, s: 0.42, d: 0.26, o: 0.6 },
+        cta:      { x: 0.7, y: 0.05, s: 0.7, d: 0.3, o: 0.8 },
         strategy: { x: 0.94, y: 0.8, s: 0.34, d: 0.3, o: 0.0 },
         founder:  { x: 0.86, y: -0.6, s: 0.48, d: 0.3, o: 0.7 },
         reviews:  { x: -0.62, y: -0.5, s: 0.62, d: 0.3, o: 0.8 },
@@ -416,9 +449,12 @@
       mobile: {
         hero:     { x: 0.00, y: 0.6, s: 0.5, d: 0.3, o: 1.00 },
         get signal() { return slotState(slotL, { x: -0.6, y: 0.6, s: 0.3, d: 0.3, o: 1 }); },
+        explore:  { x: 0.95, y: -0.80, s: 0.32, d: 0.3, o: 0.5 },
+        pagehero: { x: 0.45, y: -0.62, s: 0.4, d: 0.3, o: 0.85 },
         about:    { x: 0.95, y: -0.80, s: 0.32, d: 0.3, o: 0.5 },
         services: { x: -0.95, y: -0.80, s: 0.30, d: 0.26, o: 0.45 },
-        strategy: { x: 0.00, y: 0.10, s: 0.45, d: 0.3, o: 0.5 },
+        cta:      { x: 0.9, y: -0.7, s: 0.32, d: 0.3, o: 0.5 },
+        strategy: { x: 0.00, y: 0.10, s: 0.45, d: 0.3, o: 0.0 },
         founder:  { x: -0.95, y: -0.8, s: 0.3, d: 0.3, o: 0.45 },
         reviews:  { x: 0.95, y: 0.75, s: 0.3, d: 0.3, o: 0.45 },
         faq:      { x: 0.00, y: 0.00, s: 1.40, d: 0.3, o: 1.00 },
@@ -485,7 +521,7 @@
       renderer.setSize(w, h, false);
       camera.aspect = w / h; camera.updateProjectionMatrix();
     }
-    addEventListener('resize', resize); resize();
+    onWidthResize(resize); resize();
 
     /* ---- Data labels pinned to real petal points ---- */
     const ANNOS = [
@@ -497,9 +533,13 @@
       { p: [11, 0.4, 0.6], off: [-160, -10], d: 170, count: 98, suffix: '/100', label: 'avg. PageSpeed' }
     ];
     const TINY = Array.from({ length: 12 }, (_, i) => ({ p: [(i * 5 + 3) % 17, 0.3 + Math.random() * 0.4, 0.45 + Math.random() * 0.5], base: 10 + Math.random() * 190, boxed: i % 3 === 0 }));
-    const annosEl = $('#annos'), svg = $('#annoLines');
+    // the hero labels only exist on the home page; elsewhere they go into a detached box
+    const hasHero = !!$('#annos');
+    const annosEl = $('#annos') || document.createElement('div');
+    const svg = $('#annoLines') || document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     const NS = 'http://www.w3.org/2000/svg';
     const make = (parent, tag, attrs = {}) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent.appendChild(n); return n; };
+    if (!hasHero) ANNOS.length = TINY.length = 0;
     ANNOS.forEach(a => {
       a.line = make(svg, 'line'); a.dot = make(svg, 'circle', { r: 3 });
       a.el = document.createElement('div'); a.el.className = 'anno';
@@ -544,7 +584,7 @@
     }
 
     const clock = new THREE.Clock();
-    let visible = true;
+    let visible = true, shown = true;
     let warm = 0; // render a few frames up front so shaders compile, then rest while the loader covers the page
     document.addEventListener('visibilitychange', () => { visible = !document.hidden; });
 
@@ -615,11 +655,14 @@
       whiteParticles.rotation.y = -t * 0.02 + mouse.sx * 0.12;
       whiteParticles.position.y = scrollY * 0.002;
 
-      renderer.render(scene, camera);
+      // when the flower has faded out (strategy section), stop drawing after one clearing frame
+      const show = cur.o * F > 0.004 || s2 > 0.004;
+      if (show || shown) renderer.render(scene, camera);
+      shown = show;
 
       // hero labels
-      const heroFade = clamp(1 - scrollY / (innerHeight * 0.45), 0, 1) * clamp((intro - 0.6) / 0.4, 0, 1);
-      annosEl.style.opacity = heroFade;
+      const heroFade = hasHero ? clamp(1 - scrollY / (innerHeight * 0.45), 0, 1) * clamp((intro - 0.6) / 0.4, 0, 1) : 0;
+      if (hasHero && annosEl._o !== heroFade) { annosEl._o = heroFade; annosEl.style.opacity = heroFade; }
       if (heroFade > 0.01 && innerWidth > 1100) {
         ANNOS.forEach(an => {
           const [x, y] = toScreen(flower.point(an.p[0], an.p[1], an.p[2], t));
@@ -639,7 +682,7 @@
 
       // phone-section labels
       const sigFade = Math.min(s2, GL.fade.v);
-      sigEl.style.opacity = sigFade;
+      if (sigEl._o !== sigFade) { sigEl._o = sigFade; sigEl.style.opacity = sigFade; }
       if (sigFade > 0.01) {
         const c1 = toScreen(tmp.set(group.position.x, group.position.y + 0.3 * cur.s, 0));
         const c2 = toScreen(tmp.set(group2.position.x, group2.position.y + 0.3 * group2.scale.x, 0));
@@ -698,24 +741,46 @@
       .add(() => loader.remove());
   }
 
+  // a link like index.html#contact lands on the right section once the pinned sections are measured
+  let jumpedY = -1;
+  function jumpToHash() {
+    const id = location.hash && location.hash.length > 1 ? decodeURIComponent(location.hash) : '';
+    let target = null; try { target = id && $(id); } catch (e) {}
+    if (!target) return;
+    const y = Math.round(target.getBoundingClientRect().top + scrollY);
+    // smooth scroll keeps its own copy of the page height; refresh it first or it stops short of the section
+    if (lenis) { lenis.resize(); lenis.scrollTo(y, { immediate: true, force: true }); } else window.scrollTo(0, y);
+    jumpedY = Math.round(scrollY);
+    ScrollTrigger.update();
+  }
+  // images and fonts can push the section down after the first jump: land on it again if the visitor hasn't moved
+  addEventListener('load', () => setTimeout(() => { if (jumpedY >= 0 && Math.abs(scrollY - jumpedY) < 3) jumpToHash(); }, 120));
+
   function intro() {
     document.body.classList.remove('is-loading');
     lenis && lenis.start();
     gsap.to(GL.intro, { s: 1, duration: 2.2, ease: 'elastic.out(1, 0.6)' });
-    revealSplit($('.hero-title'), 0.1);
-    gsap.fromTo('.eyebrow', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 1, ease: 'expo.out' });
-    gsap.to('.hero .reveal', { opacity: 1, y: 0, duration: 1.2, ease: 'expo.out', stagger: 0.12, delay: 0.5 });
-    gsap.fromTo('.ask', { opacity: 0, y: 40, rotationX: -40 }, { opacity: 1, y: 0, rotationX: 0, duration: 1.4, ease: 'expo.out', delay: 0.7 });
+    const title = $('.hero-title, .page-title');
+    if (title) revealSplit(title, 0.1);
+    if ($('.eyebrow')) gsap.fromTo('.eyebrow', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 1, ease: 'expo.out' });
+    gsap.to($$('.hero .reveal, .page-hero .reveal'), { opacity: 1, y: 0, duration: 1.2, ease: 'expo.out', stagger: 0.12, delay: 0.5 });
+    if ($('.ask')) gsap.fromTo('.ask', { opacity: 0, y: 40, rotationX: -40 }, { opacity: 1, y: 0, rotationX: 0, duration: 1.4, ease: 'expo.out', delay: 0.7 });
+    if ($('.crumbs')) gsap.fromTo('.crumbs', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.9, ease: 'expo.out', delay: 0.15 });
     gsap.fromTo('.nav', { yPercent: -100 }, { yPercent: 0, duration: 1.2, ease: 'expo.out', delay: 0.3 });
     gsap.fromTo('.rail a', { opacity: 0, x: -10 }, { opacity: 1, x: 0, duration: 0.8, stagger: 0.05, delay: 0.8 });
     $$('.annos [data-count]').forEach((el, i) => runCount(el, 0.9 + i * 0.12));
     if (innerWidth <= 1100) $$('.hero-stats-mobile [data-count]').forEach((el, i) => runCount(el, 0.6 + i * 0.1));
-    startTyping();
+    if ($('#askText')) startTyping();
     ScrollTrigger.refresh();
+    jumpToHash();
   }
 
   if (!GL.ok) GL.intro.s = 1;
-  runLoader(intro);
+  // the long loader plays once per visit; other pages and later visits go straight in
+  const skipIntro = !$('#loader') || document.documentElement.classList.contains('skip-intro');
+  // (runs once the rest of this file has set up every section, so pinned sections are measured)
+  if (skipIntro) { $('#loader')?.remove(); setTimeout(intro, 0); }
+  else runLoader(intro);
 
   /* =========================================================
      Hero AI prompt typing (GEO hint)
@@ -755,28 +820,33 @@
      ========================================================= */
   // Split headings outside hero
   $$('[data-split]').forEach(el => {
-    if (el.classList.contains('hero-title')) return;
+    if (el.matches('.hero-title, .page-title')) return;
     ScrollTrigger.create({ trigger: el, start: 'top 85%', once: true, onEnter: () => revealSplit(el) });
   });
 
   // Generic reveals outside hero
   $$('.reveal').forEach(el => {
-    if (el.closest('.hero')) return;
+    if (el.closest('.hero, .page-hero')) return;
     gsap.to(el, { opacity: 1, y: 0, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 88%' } });
   });
 
   // Hero parallax out (3D tilt away as you scroll)
   // (desktop only: on phones the hero is taller than the screen, so fading it would hide content still being read)
-  gsap.matchMedia().add('(min-width: 861px)', () => {
-    gsap.to('.hero-copy', { y: () => -innerHeight * 0.12, opacity: 0, force3D: false, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true, invalidateOnRefresh: true } });
-    gsap.to('.ask', { y: 80, opacity: 0, ease: 'none', scrollTrigger: { trigger: '.hero', start: '40% top', end: 'bottom top', scrub: true } });
+  const heroSec = $('.hero, .page-hero');
+  if (heroSec) gsap.matchMedia().add('(min-width: 861px)', () => {
+    gsap.to($('.hero-copy, .page-hero-copy'), { y: () => -innerHeight * 0.12, opacity: 0, force3D: false, ease: 'none', scrollTrigger: { trigger: heroSec, start: 'top top', end: 'bottom top', scrub: true, invalidateOnRefresh: true } });
+    if ($('.ask')) gsap.to('.ask', { y: 80, opacity: 0, ease: 'none', scrollTrigger: { trigger: heroSec, start: '40% top', end: 'bottom top', scrub: true } });
   });
 
-  // About — word-by-word fill
-  gsap.fromTo('#aboutStatement .aw', { opacity: 0.12, filter: 'blur(14px)', y: 10 }, {
-    opacity: 1, filter: 'blur(0px)', y: 0, stagger: 0.08, ease: 'none',
-    scrollTrigger: { trigger: '#aboutStatement', start: 'top 78%', end: 'bottom 45%', scrub: true }
-  });
+  // About: words come into focus as you read. A light blur (askane-style) so the line stays readable;
+  // phones skip the blur filter, which is expensive to redraw on every scroll frame.
+  if (aboutEl) {
+    const soft = isMob() || reduced;
+    gsap.fromTo($$('.aw', aboutEl), soft ? { opacity: 0.22, y: 6 } : { opacity: 0.3, filter: 'blur(3px)', y: 4 }, {
+      opacity: 1, y: 0, ...(soft ? {} : { filter: 'blur(0px)' }), stagger: 0.08, ease: 'none',
+      scrollTrigger: { trigger: aboutEl, start: 'top 80%', end: 'bottom 50%', scrub: true }
+    });
+  }
   /* ---------- The 90-day plan: scroll timeline ---------- */
   (function plan() {
     const track = $('#planTrack'); if (!track) return;
@@ -946,7 +1016,7 @@
       .to(words, { opacity: 1, duration: 0.25, stagger: { each: 4 / words.length } }, 2)
       .to(scroller, { y: () => -overflow(), duration: 4 }, 2.3)
       .to(react, { opacity: 1, y: 0, duration: 0.3 }, 6.3)
-      .to(stage, { filter: 'blur(18px)', opacity: 0, scale: 0.94, duration: 1.2 }, 7.1)
+      .to(stage, { ...(isMob() ? {} : { filter: 'blur(18px)' }), opacity: 0, scale: 0.94, duration: 1.2 }, 7.1)
       .to(GL.fade, { v: 0, duration: 1.2 }, 7.1)
       .to(GL.sig, { v: 0, duration: 1.2 }, 7.1)
       .to(lines, { yPercent: 0, duration: 0.8, stagger: 0.12, ease: 'power3.out' }, 7.8)
@@ -954,15 +1024,17 @@
       .to({}, { duration: 0.8 });
 
     // bring the orb back as the next section arrives
-    ScrollTrigger.create({
-      trigger: '#about', start: 'top bottom', end: 'top 40%',
+    const next = sec.nextElementSibling;
+    if (next) ScrollTrigger.create({
+      trigger: next, start: 'top bottom', end: 'top 40%',
       onUpdate: self => { GL.back = self.progress; }, onLeaveBack: () => { GL.back = 0; }
     });
   })();
 
   /* ---------- Services: pinned horizontal slider, each card's mockup builds itself ---------- */
   const mm = gsap.matchMedia();
-  const track = $('#servicesTrack');
+  (function services() {
+  const track = $('#servicesTrack'); if (!track) return;
   const cards = $$('.svc', track);
   const tabs = $$('#svcTabs button');
 
@@ -1104,15 +1176,17 @@
       vis.addEventListener('pointerleave', () => { stage.style.removeProperty('--ry'); stage.style.removeProperty('--rx'); });
     });
   }
+  })();
 
   /* ---------- Strategy: a ring of five 3D objects turns as you scroll, one per step ---------- */
   (function strategy() {
     const sec = $('#strategy'), cv = $('#stratGL'); if (!sec || !cv || !window.THREE) return;
     const steps = $$('#stratSteps li').map(li => ({ day: li.dataset.day, shape: li.dataset.shape, title: $('h4', li).textContent, text: $('p', li).textContent }));
-    const N = steps.length, cap = $('#stratCaption'), dotsEl = $('#stratDots');
+    const N = steps.length, cap = $('#stratCaption'), dotsEl = $('#stratDots'), numEl = $('#stratNum'), bar = $('#stratBar'), bokeh = $('.strat-bokeh', sec);
     const mob = () => innerWidth < 861;
 
-    const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+    let renderer;
+    try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' }); } catch (e) { return; }
     renderer.setClearColor(0x000000, 0);
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1126,9 +1200,10 @@
     (function studio() {
       const pm = new THREE.PMREMGenerator(renderer), room = new THREE.Scene();
       room.add(new THREE.Mesh(new THREE.BoxGeometry(20, 12, 20), new THREE.MeshBasicMaterial({ color: 0x0a0a0c, side: THREE.BackSide })));
-      const panel = (c, w, h, x, y, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.rotation.y = ry; m.lookAt(0, 0, 0); room.add(m); };
-      panel(0xffffff, 8, 3, 0, 5.5, 2, 0); panel(0xbfc6d4, 4, 6, -8, 1, 3, 0); panel(0xffffff, 3, 6, 8, 2, -2, 0); panel(0xff2a1f, 6, 3, 2, -4, 6, 0);
+      const panel = (c, w, h, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); room.add(m); };
+      panel(0xffffff, 8, 3, 0, 5.5, 2); panel(0xbfc6d4, 4, 6, -8, 1, 3); panel(0xffffff, 3, 6, 8, 2, -2); panel(0xff2a1f, 6, 3, 2, -4, 6);
       scene.environment = pm.fromScene(room, 0.03).texture;
+      pm.dispose();
     })();
     const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(3, 5, 6); scene.add(key);
     const rim = new THREE.PointLight(0xff2a1f, 18, 14, 2); rim.position.set(-3.5, 1.5, -2.5); scene.add(rim);
@@ -1137,112 +1212,235 @@
     const chrome = new THREE.MeshStandardMaterial({ color: 0xd9dde4, metalness: 1, roughness: 0.22 });
     const steel = new THREE.MeshStandardMaterial({ color: 0x8b9099, metalness: 1, roughness: 0.38 });
     const red = new THREE.MeshStandardMaterial({ color: 0xd41514, metalness: 0.55, roughness: 0.28, emissive: 0x3a0303 });
-    const glass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0.05, transmission: 0.9, thickness: 0.2, transparent: true, opacity: 0.55 });
+    // glass without a transmission pass (that pass re-renders the scene and is slow on phones)
+    const glass = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.2, roughness: 0.04, transparent: true, opacity: 0.22, envMapIntensity: 1.6 });
+    const glow = new THREE.MeshBasicMaterial({ color: 0xff4a22, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+    const glowHot = new THREE.MeshBasicMaterial({ color: 0xffd3a6, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
     const M = (g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o; };
 
+    // every object gets a small idle animation; f is how close it is to the front (0..1)
     const build = {
-      audit() { // magnifying glass over a search bar
-        const g = new THREE.Group();
+      audit() { // a magnifying glass scanning over a search bar
+        const g = new THREE.Group(), mag = new THREE.Group();
         const ring = M(new THREE.TorusGeometry(0.62, 0.11, 24, 64), chrome, 0, 0.35, 0);
         const lens = M(new THREE.CylinderGeometry(0.58, 0.58, 0.05, 48), glass, 0, 0.35, 0); lens.rotation.x = Math.PI / 2;
         const handle = M(new THREE.CylinderGeometry(0.1, 0.13, 1.1, 24), red, 0.68, -0.48, 0); handle.rotation.z = Math.PI / 4;
         const cap = M(new THREE.CylinderGeometry(0.14, 0.14, 0.18, 24), chrome, 0.38, -0.18, 0); cap.rotation.z = Math.PI / 4;
-        g.add(ring, lens, handle, cap); g.rotation.z = 0.15; return g;
+        const glint = M(new THREE.SphereGeometry(0.05, 12, 8), glowHot, -0.3, 0.62, 0.06);
+        mag.add(ring, lens, handle, cap, glint);
+        const barM = M(new THREE.BoxGeometry(1.8, 0.2, 0.12), steel, 0, -1.18, -0.35);
+        const scan = M(new THREE.BoxGeometry(0.05, 0.28, 0.16), glow, 0, -1.18, -0.33);
+        g.add(mag, barM, scan); g.rotation.z = 0.15;
+        g.userData.tick = (t, f) => {
+          const a = t * 1.7, amp = 0.08 + f * 0.12;
+          mag.position.set(Math.sin(a) * amp, Math.cos(a) * amp * 0.7, 0);
+          mag.rotation.z = Math.sin(a) * 0.12;
+          glint.position.set(-0.3 + Math.sin(t * 2.4) * 0.12, 0.62 + Math.cos(t * 2.4) * 0.06, 0.06);
+          scan.position.x = Math.sin(t * 2.2) * 0.82;
+        };
+        return g;
       },
-      blueprint() { // folded map with a location pin
-        const g = new THREE.Group(), w = 0.62, h = 1.2;
-        [-1, 0, 1].forEach((k, i) => { const p = M(new THREE.BoxGeometry(w, h, 0.03), i === 1 ? steel : chrome, k * w * 0.94, -0.25, (i % 2) * 0.18); p.rotation.y = (i % 2 ? -1 : 1) * 0.32; g.add(p); });
+      blueprint() { // a folded map breathing open and shut, the pin bouncing on it
+        const g = new THREE.Group(), w = 0.62, h = 1.2, panels = [];
+        [-1, 0, 1].forEach((k, i) => { const p = M(new THREE.BoxGeometry(w, h, 0.03), i === 1 ? steel : chrome, k * w * 0.94, -0.25, (i % 2) * 0.18); p.userData.base = (i % 2 ? -1 : 1) * 0.32; p.rotation.y = p.userData.base; panels.push(p); g.add(p); });
         const pin = new THREE.Group();
         pin.add(M(new THREE.SphereGeometry(0.26, 32, 24), red, 0, 0.32, 0), M(new THREE.ConeGeometry(0.26, 0.5, 32), red, 0, -0.02, 0));
         pin.children[1].rotation.x = Math.PI; pin.position.set(0, 0.62, 0.35); g.add(pin);
-        g.rotation.x = -0.25; return g;
+        const rippleMat = glow.clone(); rippleMat.opacity = 0;
+        const ripple = M(new THREE.TorusGeometry(0.3, 0.015, 8, 48), rippleMat, 0, 0.36, 0.36); ripple.rotation.x = Math.PI / 2 - 0.25;
+        g.add(ripple); g.rotation.x = -0.25;
+        g.userData.tick = (t, f) => {
+          panels.forEach((p, i) => { p.rotation.y = p.userData.base * (1 + Math.sin(t * 1.3 + i) * 0.35 * (0.4 + f)); });
+          const ph = t * 2.6, b = Math.abs(Math.sin(ph)), low = 1 - b;
+          pin.position.y = 0.62 + b * 0.32 * (0.5 + f * 0.7);
+          pin.scale.set(1 + low * low * 0.12, 1 - low * low * 0.14, 1 + low * low * 0.12);
+          pin.rotation.y = t * 1.4;
+          const life = (ph / Math.PI) % 1;           // restarts each time the pin lands
+          ripple.scale.setScalar(0.4 + life * 1.8); rippleMat.opacity = (1 - life) * 0.75 * (0.3 + f);
+        };
+        return g;
       },
-      build() { // stacked layers
-        const g = new THREE.Group();
-        [chrome, steel, red].forEach((m, i) => { const b = M(new THREE.BoxGeometry(1.4, 0.22, 1.4), m, 0, -0.45 + i * 0.42, 0); b.rotation.y = i * 0.18; g.add(b); });
-        g.rotation.x = 0.35; return g;
+      build() { // stacked layers that lift apart and settle back
+        const g = new THREE.Group(), slabs = [];
+        [chrome, steel, red].forEach((m, i) => { const b = M(new THREE.BoxGeometry(1.4, 0.22, 1.4), m, 0, -0.45 + i * 0.42, 0); b.userData.y = b.position.y; slabs.push(b); g.add(b); });
+        const brick = M(new THREE.BoxGeometry(0.3, 0.3, 0.3), red, 0, 0.75, 0); g.add(brick);
+        g.rotation.x = 0.35;
+        g.userData.tick = (t, f) => {
+          const open = (0.5 + 0.5 * Math.sin(t * 1.2)) * (0.4 + f * 0.6);
+          slabs.forEach((b, i) => {
+            b.position.y = b.userData.y + i * 0.16 * open + Math.sin(t * 1.8 - i * 0.8) * 0.03;
+            b.rotation.y = i * 0.18 + Math.sin(t * 0.9 + i * 1.3) * 0.22;
+          });
+          const drop = (t * 0.7) % 1, fall = Math.min(1, drop * 1.6);   // a block drops onto the stack, then rests
+          brick.position.y = slabs[2].position.y + 0.26 + (1 - fall * fall) * 0.9;
+          brick.rotation.set(0, t * 2 + (1 - fall) * 2, (1 - fall) * 0.6);
+          brick.scale.setScalar(drop > 0.9 ? (1 - drop) * 10 : Math.min(1, drop * 8));
+        };
+        return g;
       },
-      launch() { // rocket
-        const g = new THREE.Group();
-        g.add(M(new THREE.CylinderGeometry(0.34, 0.34, 1.2, 40), chrome, 0, 0, 0), M(new THREE.ConeGeometry(0.34, 0.6, 40), red, 0, 0.9, 0));
-        const win = M(new THREE.TorusGeometry(0.13, 0.04, 16, 32), steel, 0, 0.22, 0.33); g.add(win, M(new THREE.CircleGeometry(0.13, 24), glass, 0, 0.22, 0.335));
-        for (let i = 0; i < 3; i++) { const f = M(new THREE.BoxGeometry(0.05, 0.5, 0.36), red, 0, -0.5, 0); f.geometry.translate(0, 0, 0.36); f.rotation.y = i * Math.PI * 2 / 3; g.add(f); }
-        g.add(M(new THREE.CylinderGeometry(0.22, 0.28, 0.16, 32), steel, 0, -0.68, 0));
-        g.rotation.z = -0.35; return g;
+      launch() { // a rocket on a flickering flame, leaving a trail of embers
+        const g = new THREE.Group(), ship = new THREE.Group();
+        ship.add(M(new THREE.CylinderGeometry(0.34, 0.34, 1.2, 40), chrome, 0, 0, 0), M(new THREE.ConeGeometry(0.34, 0.6, 40), red, 0, 0.9, 0));
+        ship.add(M(new THREE.TorusGeometry(0.13, 0.04, 16, 32), steel, 0, 0.22, 0.33), M(new THREE.CircleGeometry(0.13, 24), glass, 0, 0.22, 0.335));
+        for (let i = 0; i < 3; i++) { const fin = M(new THREE.BoxGeometry(0.05, 0.5, 0.36), red, 0, -0.5, 0); fin.geometry.translate(0, 0, 0.36); fin.rotation.y = i * Math.PI * 2 / 3; ship.add(fin); }
+        ship.add(M(new THREE.CylinderGeometry(0.22, 0.28, 0.16, 32), steel, 0, -0.68, 0));
+        const flame = new THREE.Group();
+        const outer = M(new THREE.ConeGeometry(0.22, 0.75, 24, 1, true), glow, 0, 0, 0), inner = M(new THREE.ConeGeometry(0.11, 0.45, 20, 1, true), glowHot, 0, 0.1, 0);
+        outer.rotation.x = inner.rotation.x = Math.PI; flame.add(outer, inner); flame.position.y = -1.1; ship.add(flame);
+        const puffs = [];
+        for (let i = 0; i < 10; i++) { const p = M(new THREE.SphereGeometry(0.06, 10, 8), i % 3 ? glow : glowHot); puffs.push(p); g.add(p); }
+        g.add(ship); g.rotation.z = -0.35;
+        g.userData.tick = (t, f) => {
+          ship.position.set(Math.sin(t * 37) * 0.006 * f, Math.sin(t * 2.2) * 0.09 * (0.5 + f), 0);
+          const fl = 0.85 + 0.3 * Math.abs(Math.sin(t * 23)) + 0.12 * Math.sin(t * 41);
+          flame.scale.set(0.9 + 0.1 * Math.sin(t * 31), fl * (0.7 + f * 0.5), 0.9 + 0.1 * Math.sin(t * 29));
+          puffs.forEach((p, i) => {
+            const life = (t * 1.3 + i / puffs.length) % 1;
+            p.position.set(Math.sin(i * 7.1) * 0.16 * life, ship.position.y - 1.15 - life * 1.2, Math.cos(i * 4.3) * 0.16 * life);
+            p.scale.setScalar((1 - life) * (0.6 + f * 0.8));
+          });
+        };
+        return g;
       },
-      growth() { // rising bars and an arrow
-        const g = new THREE.Group();
+      growth() { // bars rising in a wave, the arrow surging ahead
+        const g = new THREE.Group(), bars = [];
         g.add(M(new THREE.BoxGeometry(1.7, 0.08, 0.7), steel, 0, -0.7, 0));
-        [0.45, 0.75, 1.05, 1.45].forEach((hh, i) => g.add(M(new THREE.BoxGeometry(0.28, hh, 0.28), i === 3 ? red : chrome, -0.6 + i * 0.4, -0.66 + hh / 2, 0)));
+        [0.45, 0.75, 1.05, 1.45].forEach((hh, i) => { const geo = new THREE.BoxGeometry(0.28, hh, 0.28); geo.translate(0, hh / 2, 0); const b = M(geo, i === 3 ? red : chrome, -0.6 + i * 0.4, -0.66, 0); bars.push(b); g.add(b); });
         const arrow = new THREE.Group();
         const shaft = M(new THREE.CylinderGeometry(0.035, 0.035, 1.5, 12), red, 0, 0, 0); shaft.rotation.z = -Math.PI / 2;
         const head = M(new THREE.ConeGeometry(0.11, 0.24, 20), red, 0.82, 0, 0); head.rotation.z = -Math.PI / 2;
-        arrow.add(shaft, head); arrow.position.set(-0.05, 0.55, 0.3); arrow.rotation.z = 0.5; g.add(arrow);
-        g.rotation.x = 0.2; return g;
+        const tip = M(new THREE.SphereGeometry(0.07, 12, 8), glowHot, 0.95, 0, 0);
+        arrow.add(shaft, head, tip); arrow.position.set(-0.05, 0.55, 0.3); arrow.rotation.z = 0.5; g.add(arrow);
+        g.rotation.x = 0.2;
+        g.userData.tick = (t, f) => {
+          const amp = 0.18 + f * 0.24;   // the front object moves the most
+          bars.forEach((b, i) => { b.scale.y = 1 - amp + amp * (0.5 + 0.5 * Math.sin(t * 2.1 - i * 0.75)); });
+          const s = Math.sin(t * 2.1);
+          arrow.position.set(-0.05 + s * 0.08, 0.55 + s * 0.06, 0.3);
+          tip.scale.setScalar(0.8 + 0.6 * (0.5 + 0.5 * Math.sin(t * 4.2)));
+        };
+        return g;
       }
     };
 
-    const ring = new THREE.Group(); scene.add(ring);
-    const items = steps.map((s, i) => { const holder = new THREE.Group(), obj = build[s.shape](); holder.add(obj); holder.userData = { obj, phase: i * 1.3 }; ring.add(holder); return holder; });
-    const R = 2.7;
+    const R = 2.7, ring = new THREE.Group(); scene.add(ring);
+    const items = steps.map((s, i) => { const holder = new THREE.Group(), obj = build[s.shape](); holder.add(obj); holder.userData = { obj, phase: i * 1.3, spin: 0, pop: 0 }; ring.add(holder); return holder; });
+
+    // a glowing halo on the floor under the ring, a pulse that rolls out on every step, and rising sparks
+    const haloMat = new THREE.MeshBasicMaterial({ color: 0xff3a24, transparent: true, opacity: 0.3, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+    const halo = M(new THREE.RingGeometry(R - 0.02, R + 0.02, 128), haloMat, 0, -0.62, -R); halo.rotation.x = -Math.PI / 2; scene.add(halo);
+    const waveMat = haloMat.clone(); waveMat.opacity = 0;
+    const wave = M(new THREE.RingGeometry(R - 0.04, R + 0.04, 128), waveMat, 0, -0.62, -R); wave.rotation.x = -Math.PI / 2; scene.add(wave);
+    const SP = mob() ? 40 : 80, spPos = new Float32Array(SP * 3), spSeed = [];
+    for (let i = 0; i < SP; i++) spSeed.push({ a: Math.random() * Math.PI * 2, r: R * (0.55 + Math.random() * 0.7), v: 0.15 + Math.random() * 0.35, o: Math.random() });
+    const spGeo = new THREE.BufferGeometry(); spGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3));
+    const sparks = new THREE.Points(spGeo, new THREE.PointsMaterial({ color: 0xff6a3d, size: 0.045, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+    scene.add(sparks);
 
     // dots
     steps.forEach((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-label', s.title); b.addEventListener('click', () => goTo(i)); dotsEl.appendChild(b); });
     const dots = $$('button', dotsEl);
 
+    // caption title rises in letter by letter (words kept whole so lines never break mid-word)
+    function letters(el, text) {
+      el.textContent = '';
+      text.split(' ').forEach((w, k) => {
+        const word = document.createElement('span'); word.className = 'cw-word';
+        [...w].forEach(c => { const ch = document.createElement('span'); ch.className = 'ch'; ch.textContent = c; word.appendChild(ch); });
+        if (k) el.appendChild(document.createTextNode(' '));
+        el.appendChild(word);
+      });
+      return $$('.ch', el);
+    }
+
     let target = 0, cur = 0, shown = -1, visible = false, raf = 0, st = null, auto = null;
     function caption(i) {
-      if (i === shown) return; shown = i;
+      if (i === shown) return;
+      const first = shown < 0; shown = i;
       dots.forEach((d, k) => { d.classList.toggle('on', k === i); d.setAttribute('aria-selected', k === i); });
-      const s = steps[i];
+      const s = steps[i], h3 = $('h3', cap);
+      if (numEl) {
+        numEl.innerHTML = `<span>${String(i + 1).padStart(2, '0')}</span>`;
+        if (!reduced) gsap.fromTo(numEl.firstChild, { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.9, ease: 'expo.out' });
+      }
+      if (!first && !reduced) {
+        const ud = items[i].userData;
+        gsap.to(ud, { spin: ud.spin + Math.PI * 2, duration: 1.6, ease: 'expo.out', overwrite: 'auto' });
+        gsap.fromTo(ud, { pop: 0 }, { pop: 1, duration: 0.9, ease: 'power2.out' });
+        gsap.fromTo(wave.scale, { x: 0.7, y: 0.7 }, { x: 1.25, y: 1.25, duration: 1.4, ease: 'power2.out' });
+        gsap.fromTo(waveMat, { opacity: 0.9 }, { opacity: 0, duration: 1.4, ease: 'power2.out' });
+      }
       gsap.to(cap, { opacity: 0, y: 14, duration: 0.18, ease: 'power2.in', overwrite: true, onComplete: () => {
-        $('.strat-day', cap).textContent = s.day; $('h3', cap).textContent = s.title; $('p', cap).textContent = s.text;
-        gsap.to(cap, { opacity: 1, y: 0, duration: 0.5, ease: 'expo.out' });
+        $('.strat-day', cap).textContent = s.day; $('p', cap).textContent = s.text;
+        const chars = letters(h3, s.title);
+        gsap.set(cap, { opacity: 1, y: 0 });
+        if (reduced) return;
+        gsap.fromTo(chars, { yPercent: 110, opacity: 0, rotationX: -70 }, { yPercent: 0, opacity: 1, rotationX: 0, duration: 0.8, ease: 'expo.out', stagger: 0.022 });
+        gsap.fromTo([$('.strat-day', cap), $('p', cap)], { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.7, ease: 'expo.out', stagger: 0.08, delay: 0.1 });
       } });
     }
     function goTo(i) {
-      if (st && !mob()) { const y = st.start + (st.end - st.start) * (i / (N - 1)); lenis ? lenis.scrollTo(y, { duration: 1.2 }) : scrollTo({ top: y, behavior: 'smooth' }); }
+      if (st && !mob()) scrollTo(st.start + (st.end - st.start) * (i / (N - 1)), { duration: 1.2 });
       else { target = i; caption(i); restartAuto(); }
     }
-    function restartAuto() { clearInterval(auto); if (mob()) auto = setInterval(() => { target = (Math.round(target) + 1) % N; caption(target); }, 3400); }
+    function restartAuto() { clearInterval(auto); if (mob() && !reduced) auto = setInterval(() => { target = (Math.round(target) + 1) % N; caption(target); }, 3600); }
 
     let px = 0, py = 0, tx = 0, ty = 0;
     if (finePointer) sec.addEventListener('pointermove', e => { tx = e.clientX / innerWidth - 0.5; ty = e.clientY / innerHeight - 0.5; });
+    // phones: swipe the ring left or right
+    let sx = null;
+    sec.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+    sec.addEventListener('touchend', e => {
+      if (sx === null || !mob()) return;
+      const dx = e.changedTouches[0].clientX - sx; sx = null;
+      if (Math.abs(dx) > 45) { target = Math.round(target) + (dx < 0 ? 1 : -1); caption(((target % N) + N) % N); restartAuto(); }
+    }, { passive: true });
 
     function size() {
       const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.setSize(w, h, false);
+      renderer.setPixelRatio(Math.min(devicePixelRatio, mob() ? 1.25 : 1.5)); renderer.setSize(w, h, false);
       camera.aspect = w / h; camera.fov = w / h < 1 ? 46 : 32; camera.updateProjectionMatrix();
     }
     function frame(t) {
       raf = visible ? requestAnimationFrame(frame) : 0;
+      if (document.hidden) return;
       // shortest way round the ring towards the target step
       let d = target - cur; if (mob()) { d = ((d % N) + N * 1.5) % N - N / 2; }
       cur += d * 0.08;
       px += (tx - px) * 0.05; py += (ty - py) * 0.05;
-      const time = t * 0.001;
+      const time = reduced ? 0 : t * 0.001;
       items.forEach((it, i) => {
-        const a = (i - cur) * (Math.PI * 2 / N);
-        it.position.set(Math.sin(a) * R, 0.32, Math.cos(a) * R - R);
-        const front = Math.max(0, Math.cos(a)), s = 0.58 + front * 0.4;
-        it.scale.setScalar(s);
-        it.userData.obj.rotation.y = time * 0.5 + it.userData.phase + px * 0.8;
-        it.position.y += Math.sin(time * 1.4 + it.userData.phase) * 0.06;
+        const a = (i - cur) * (Math.PI * 2 / N), ud = it.userData;
+        it.position.set(Math.sin(a) * R, 0.32 + Math.sin(time * 1.4 + ud.phase) * 0.06, Math.cos(a) * R - R);
+        const front = Math.max(0, Math.cos(a)), f = front * front;
+        it.scale.setScalar((0.58 + front * 0.4) * (1 + Math.sin(ud.pop * Math.PI) * 0.14));
+        ud.obj.rotation.y = time * 0.5 + ud.phase + px * 0.8 + ud.spin;
+        ud.obj.userData.tick && ud.obj.userData.tick(time + ud.phase, f);
       });
       ring.rotation.x = py * 0.12;
+      halo.rotation.z = time * 0.1; haloMat.opacity = 0.22 + 0.1 * Math.sin(time * 1.5);
+      for (let i = 0; i < SP; i++) {
+        const s = spSeed[i], life = (time * s.v * 0.35 + s.o) % 1, a = s.a + time * 0.05;
+        spPos[i * 3] = Math.sin(a) * s.r; spPos[i * 3 + 1] = -0.6 + life * 3.2; spPos[i * 3 + 2] = Math.cos(a) * s.r - R;
+      }
+      spGeo.attributes.position.needsUpdate = true;
+      rim.intensity = 16 + Math.sin(time * 1.3) * 5;
+      key.position.x = 3 + px * 4;
+      if (bokeh) bokeh.style.transform = `translate3d(${(-cur * 1.6).toFixed(2)}vw, ${(py * -2).toFixed(2)}vh, 0)`;
+      if (bar && mob()) bar.style.transform = `scaleX(${clamp((((cur % N) + N) % N) / (N - 1), 0, 1).toFixed(3)})`;
       renderer.render(scene, camera);
     }
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible && !raf) { size(); raf = requestAnimationFrame(frame); } });
     io.observe(sec);
-    addEventListener('resize', () => { size(); restartAuto(); });
+    onWidthResize(() => { size(); restartAuto(); });
 
     caption(0);
     mm.add('(min-width: 861px)', () => {
       st = ScrollTrigger.create({
         trigger: '.strategy-pin', start: 'top top', end: () => '+=' + innerHeight * 2.6, pin: true, scrub: true, anticipatePin: 1, invalidateOnRefresh: true,
-        onUpdate: self => { target = self.progress * (N - 1); caption(Math.round(target)); }
+        onUpdate: self => { target = self.progress * (N - 1); caption(Math.round(target)); if (bar) bar.style.transform = `scaleX(${self.progress.toFixed(3)})`; }
       });
-      gsap.from(['.strat-head > *', '.strat-caption', '.strat-dots'], { y: 40, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: 0.08, scrollTrigger: { trigger: sec, start: 'top 70%' } });
+      gsap.from(['.strat-head > *', '.strat-caption', '.strat-dots', '.strat-progress'], { y: 40, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: 0.08, scrollTrigger: { trigger: sec, start: 'top 70%' } });
       return () => { st.kill(); st = null; };
     });
     mm.add('(max-width: 860px)', () => { restartAuto(); return () => clearInterval(auto); });
@@ -1253,7 +1451,8 @@
     const sec = $('#reviews'); if (!sec) return;
     $$('.rev', sec).forEach(r => {
       const q = $('.rev-quote', r);
-      gsap.fromTo(q, { opacity: 0.16, filter: 'blur(5px)', y: 24 }, { opacity: 1, filter: 'blur(0px)', y: 0, ease: 'none',
+      const soft = isMob() || reduced;
+      gsap.fromTo(q, { opacity: 0.2, ...(soft ? {} : { filter: 'blur(3px)' }), y: 24 }, { opacity: 1, ...(soft ? {} : { filter: 'blur(0px)' }), y: 0, ease: 'none',
         scrollTrigger: { trigger: r, start: 'top 92%', end: 'top 55%', scrub: true } });
       gsap.from([$('.rev-head', r), $('.rev-who', r)], { opacity: 0, y: 20, duration: 0.9, stagger: 0.12, ease: 'power3.out', scrollTrigger: { trigger: r, start: 'top 85%' } });
     });
@@ -1299,7 +1498,7 @@
   })();
 
   /* ---------- FAQ ---------- */
-  gsap.from('.faq-card', { y: 70, opacity: 0, duration: 1.2, ease: 'expo.out', clearProps: 'transform', scrollTrigger: { trigger: '.faq-card', start: 'top 85%', once: true } });
+  if ($('.faq-card')) gsap.from('.faq-card', { y: 70, opacity: 0, duration: 1.2, ease: 'expo.out', clearProps: 'transform', scrollTrigger: { trigger: '.faq-card', start: 'top 85%', once: true } });
 
   // Accordion: state lives in a class so fast clicks never fight a running tween,
   // and the page is re-measured once the height settles (stops jumps further down).
@@ -1419,7 +1618,7 @@
     }
     function ask() { if (!raf && ready) raf = requestAnimationFrame(draw); }
     img.onload = layout; img.src = 'assets/founder.png';
-    addEventListener('resize', () => requestAnimationFrame(layout));
+    onWidthResize(layout);
     if (finePointer) {
       cv.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; ask(); });
       cv.addEventListener('pointerleave', () => { mx = my = -1e4; ask(); });
@@ -1480,10 +1679,13 @@
     const rnd = (a, b) => a + Math.random() * (b - a);
     const crest = (r, x) => { const u = x / W; return CH * (r.base - r.a * Math.sin(u * Math.PI * r.f + r.p) - r.b * Math.sin(u * Math.PI * r.f2 + r.p2)); };
     const slope = (r, x) => (crest(r, x + 4) - crest(r, x - 4)) / 8;
-    // canvas is taller than the screen so the layers can slide up as the page scrolls
+    // desktop: the canvas is taller than the screen so the layers can slide up as the page scrolls.
+    // phones: a still, screen-sized layer (moving it from script would lag behind the finger).
+    let slide = true, maxScroll = 1;
     function setup() {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.25), mob = innerWidth < 861;
-      W = innerWidth; H = innerHeight; CH = Math.round(H * 1.6);
+      slide = !mob && !reduced;
+      W = innerWidth; H = mob ? Math.max(innerHeight, screen.height || 0) : innerHeight; CH = Math.round(H * (slide ? 1.6 : 1));
       cv.width = W * dpr; cv.height = CH * dpr; cv.style.height = CH + 'px';
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, CH);
       ridges = [
@@ -1518,15 +1720,25 @@
     function grow() {
       ctx.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 300 && drawn < total; i++, drawn++) strand();
-      if (drawn < total) raf = requestAnimationFrame(grow);
+      if (drawn < total) { raf = requestAnimationFrame(grow); return; }
+      // fade the top of the layer out inside the canvas itself (a CSS mask on a moving layer is costly to redraw)
+      ctx.globalCompositeOperation = 'destination-out';
+      const g = ctx.createLinearGradient(0, 0, 0, CH * 0.22);
+      g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, CH * 0.22);
+      ctx.globalCompositeOperation = 'source-over';
     }
+    let lastT = '';
     function place() {
-      const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-      cv.style.transform = `translate3d(0, ${(-(scrollY / max) * (CH - H)).toFixed(1)}px, 0)`;
+      if (!slide) return;
+      const tr = `translate3d(0, ${(-(scrollY / maxScroll) * (CH - H)).toFixed(0)}px, 0)`;
+      if (tr !== lastT) { lastT = tr; cv.style.transform = tr; }
     }
-    function start() { cancelAnimationFrame(raf); setup(); place(); raf = requestAnimationFrame(grow); }
+    const measure = () => { maxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight); place(); };
+    function start() { cancelAnimationFrame(raf); setup(); cv.style.transform = ''; lastT = ''; measure(); raf = requestAnimationFrame(grow); }
     start();
     addEventListener('scroll', place, { passive: true });
+    ScrollTrigger.addEventListener('refresh', measure);
     let rw = innerWidth, t;
     addEventListener('resize', () => { if (innerWidth === rw) return; rw = innerWidth; clearTimeout(t); t = setTimeout(start, 250); });
   })();
@@ -1538,9 +1750,10 @@
     let W, H, dpr, pts = [];
     const mouse = { x: -9999, y: -9999 };
     function size() {
-      dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+      W = innerWidth; H = innerHeight;
+      dpr = Math.min(devicePixelRatio || 1, W < 861 ? 1 : 1.5);
       cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const n = W < 861 ? 34 : 70;
+      const n = W < 861 ? 22 : 70;
       pts = Array.from({ length: n }, () => ({
         x: Math.random() * W, y: Math.random() * H, ox: 0, oy: 0,
         vx: (Math.random() - 0.5) * 0.12, vy: -0.05 - Math.random() * 0.15,
@@ -1550,8 +1763,10 @@
     }
     let lastY = scrollY;
     function frame(t) {
+      if (document.hidden) return;
       const dy = scrollY - lastY; lastY = scrollY;
       ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#fff';
       for (const p of pts) {
         p.x += p.vx; p.y += p.vy - dy * p.z * 0.25;
         if (p.y < -10) p.y += H + 20; else if (p.y > H + 10) p.y -= H + 20;
@@ -1563,11 +1778,11 @@
         p.ox *= 0.94; p.oy *= 0.94;
         const tw = 0.75 + Math.sin(t * 0.0015 + p.ph) * 0.25;
         ctx.globalAlpha = Math.min(1, p.a * tw + glow * 0.6);
-        ctx.beginPath(); ctx.arc(p.x + p.ox, p.y + p.oy, p.r * (1 + glow * 0.8), 0, 6.283); ctx.fillStyle = '#fff'; ctx.fill();
+        ctx.beginPath(); ctx.arc(p.x + p.ox, p.y + p.oy, p.r * (1 + glow * 0.8), 0, 6.283); ctx.fill();
       }
     }
     size();
-    addEventListener('resize', size);
+    onWidthResize(size);
     if (finePointer) {
       addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
       document.addEventListener('pointerleave', () => { mouse.x = mouse.y = -9999; });
@@ -1576,17 +1791,14 @@
   })();
 
   /* ---------- Contact ---------- */
+  const form = $('#contactForm'), status = $('#formStatus');
+  if (form) {
   gsap.from('.contact-form, .contact-side', { y: 60, opacity: 0, duration: 1.2, ease: 'expo.out', stagger: 0.15, scrollTrigger: { trigger: '.contact-grid', start: 'top 85%' } });
 
-  $$('[data-brief]').forEach(b => b.addEventListener('click', () => {
-    const box = $(`#briefChips input[value="${b.dataset.brief}"]`);
-    if (box) box.checked = true;
-    const old = b.innerHTML;
-    b.innerHTML = '✓ Added to brief';
-    setTimeout(() => { b.innerHTML = old; }, 2200);
-  }));
+  // "Add to brief" on the services page arrives as ?brief=SEO: tick that service
+  const brief = new URLSearchParams(location.search).get('brief');
+  if (brief) $$('#briefChips input').forEach(i => { if (i.value === brief) i.checked = true; });
 
-  const form = $('#contactForm'), status = $('#formStatus');
   form.addEventListener('submit', e => {
     e.preventDefault();
     const name = form.name.value.trim(), email = form.email.value.trim();
@@ -1601,6 +1813,10 @@
     location.href = `mailto:${to}?subject=${encodeURIComponent('New project enquiry — ' + name)}&body=${encodeURIComponent(body)}`;
     status.textContent = 'Thanks! Your email app should open with the enquiry ready to send.';
   });
+  }
+
+  // "Add to brief" buttons: show a tick before the page changes
+  $$('[data-brief]').forEach(b => b.addEventListener('click', () => { b.innerHTML = '✓ Added to brief'; }));
 
   /* ---------- Footer word 3D rise ---------- */
   gsap.fromTo('#footerWord', { rotationX: 75, yPercent: 40, opacity: 0.2 }, { rotationX: 0, yPercent: 0, opacity: 1, ease: 'none', scrollTrigger: { trigger: '.footer', start: 'top bottom', end: 'bottom bottom', scrub: true } });
@@ -1665,7 +1881,7 @@
       onToggle: self => { if (self.isActive) railLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + sec.id)); }
     });
   });
-  railLinks[0].classList.add('active');
+  railLinks[0]?.classList.add('active');
 
   const burger = $('#burger'), menu = $('#mobileMenu');
   burger.addEventListener('click', () => {
@@ -1688,13 +1904,13 @@
   if (finePointer && !reduced) {
     document.body.classList.add('has-cursor');
     const ring = $('#cursor'), dot = $('#cursorDot'), lab = $('#cursorLabel');
-    const pos = { x: innerWidth / 2, y: innerHeight / 2 }, rp = { ...pos };
-    addEventListener('pointermove', e => { pos.x = e.clientX; pos.y = e.clientY; dot.style.transform = `translate(${pos.x}px, ${pos.y}px)`; }, { passive: true });
-    let overCard = false, overUI = false;
+    // ring and dot move together, straight from the pointer event (no trailing, no waiting for the next frame)
+    const place = (x, y) => { const tr = `translate3d(${x}px, ${y}px, 0)`; ring.style.transform = tr; dot.style.transform = tr; };
+    addEventListener('pointermove', e => place(e.clientX, e.clientY), { passive: true });
+    let overCard = false, overUI = false, lastHint = 0;
     gsap.ticker.add(() => {
-      rp.x = lerp(rp.x, pos.x, 0.16); rp.y = lerp(rp.y, pos.y, 0.16);
-      ring.style.transform = `translate(${rp.x}px, ${rp.y}px)`;
-      // over the 3D flower: offer the bloom toggle
+      // over the 3D flower: offer the bloom toggle (checked a few times a second, it doesn't need every frame)
+      const now = performance.now(); if (now - lastHint < 120) return; lastHint = now;
       const flowerHint = !overCard && !overUI && GL.isOverFlower();
       const label = overCard ? 'Flip' : flowerHint ? (GL.isClosed() ? 'Bloom' : 'Close') : '';
       if (lab.textContent !== label) lab.textContent = label;
@@ -1720,6 +1936,8 @@
   /* ---------- One crimson line flowing down the whole page, drawn as you scroll ---------- */
   (function flowLine() {
     const svg = $('#flowLine'); if (!svg) return;
+    // phones: no line. Redrawing a page-tall masked path on every scroll step is what made them stutter.
+    if (isMob()) { svg.style.display = 'none'; return; }
     const main = svg.parentElement, path = $('.flow-path', svg), ghost = $('.flow-ghost', svg), head = $('.flow-head', svg);
     let len = 1, table = [];
 
@@ -1795,7 +2013,7 @@
         add(mk('rect', { x: 0, y: r.top - sr.top - pad, width: W, height: r.height + pad * 2, fill: `url(#${grad})` }));
       });
       // the contact form box: no line over it at all (measured without its entrance offset)
-      $$('.contact-form, .contact-side, #fpFrame').forEach(cf => {
+      $$('.contact-form, .contact-side, #fpFrame, .ex-card').forEach(cf => {
         const r = cf.getBoundingClientRect(), dy = parseFloat(gsap.getProperty(cf, 'y')) || 0, p = 30;
         add(mk('rect', { x: r.left - sr.left - p, y: r.top - dy - sr.top - p, width: r.width + p * 2, height: r.height + p * 2, rx: 40, fill: '#000' }));
       });
@@ -1807,20 +2025,26 @@
       });
     }
 
-    // draw the line down to just below the middle of the screen
+    // draw the line down to just below the middle of the screen (once per frame at most)
+    let queued = false, lastRow = null;
     function update() {
+      queued = false;
       if (!table.length) return;
       const target = scrollY - main.offsetTop + innerHeight * 0.62;
       let row = table[table.length - 1];
-      if (!reduced) for (let k = 0; k < table.length; k++) if (table[k][2] > target) { row = table[k]; break; }
+      if (!reduced) { // first sample below the target, by halving
+        let lo = 0, hi = table.length - 1;
+        while (lo < hi) { const m = (lo + hi) >> 1; if (table[m][2] > target) hi = m; else lo = m + 1; }
+        if (table[lo][2] > target) row = table[lo];
+      }
+      if (row === lastRow) return; lastRow = row;
       path.style.strokeDashoffset = len + 2 - row[0];
       head.setAttribute('cx', row[1]); head.setAttribute('cy', row[2]);
     }
 
-    addEventListener('scroll', update, { passive: true });
-    ScrollTrigger.addEventListener('refresh', build);
+    addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
+    ScrollTrigger.addEventListener('refresh', () => { lastRow = null; build(); });
     addEventListener('heroflower', build);
-    addEventListener('resize', () => requestAnimationFrame(build));
     build();
   })();
 

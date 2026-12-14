@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Services — Websites, SEO, GEO, CRO, Social & Ads | MKY Ventures</title>
+  <meta name="description" content="Website development, SEO, GEO (AI search), CRO, social media and performance marketing from MKY Ventures, run as one growth strategy." />
+  <meta name="theme-color" content="#111113" />
+  <script>(function(d){try{var s=sessionStorage;if(s.getItem('mkyWipe')){d.classList.add('from-wipe');s.removeItem('mkyWipe')}s.setItem('mkyIntro','1')}catch(e){}})(document.documentElement)</script>
+  <link rel="canonical" href="https://mkyventures.in/services.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://mkyventures.in/services.html" />
+  <meta property="og:title" content="Services — Websites, SEO, GEO, CRO, Social & Ads | MKY Ventures" />
+  <meta property="og:description" content="Website development, SEO, GEO (AI search), CRO, social media and performance marketing from MKY Ventures, run as one growth strategy." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23A6A6A6'/%3E%3Ctext x='10' y='44' font-family='Arial' font-weight='700' font-size='30' fill='%230D0E11'%3Em%3C/text%3E%3Ccircle cx='50' cy='40' r='5' fill='%230D0E11'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://mkyventures.in/"},{"@type":"ListItem","position":2,"name":"Services","item":"https://mkyventures.in/services.html"}]}</script>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
+  <script src="main.js" defer></script>
+</head>
+<body data-page="services">
+
+  <!-- WebGL canvas (fixed, lives behind every section) -->
+  <canvas id="strands" aria-hidden="true"></canvas>
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- Custom cursor -->
+  <div class="cursor" id="cursor" aria-hidden="true"><span class="cursor-label" id="cursorLabel"></span></div>
+  <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
+
+  <!-- Section index (left rail) -->
+  <nav class="rail" id="rail" aria-label="Section index">
+    <a href="#intro" data-label="Intro"><i></i><span>Intro</span></a>
+    <a href="#services" data-label="Services"><i></i><span>Services</span></a>
+    <a href="#cta" data-label="Let's talk"><i></i><span>Let's talk</span></a>
+  </nav>
+
+  <!-- ============ HEADER ============ -->
+  <header class="nav" id="nav">
+    <a href="index.html" class="logo" aria-label="MKY Ventures home">mky<span>.</span><small>ventures</small></a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="about.html">About</a>
+      <a href="services.html" aria-current="page">Services</a>
+      <a href="index.html#strategy">Strategy</a>
+      <a href="index.html#founder">Founder</a>
+      <a href="index.html#faq">FAQ</a>
+    </nav>
+    <a href="index.html#contact" class="btn btn-crimson magnetic nav-cta">Book a call <span class="arr">↗</span></a>
+    <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+  </header>
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="index.html">Home</a><a href="about.html">About</a><a href="services.html" aria-current="page">Services</a><a href="index.html#strategy">Strategy</a><a href="index.html#founder">Founder</a><a href="index.html#faq">FAQ</a><a href="index.html#contact">Contact</a>
+  </div>
+
+  <main>
+    <!-- ============ PAGE INTRO ============ -->
+    <section class="page-hero" id="intro" data-section="pagehero">
+      <div class="page-hero-copy">
+        <nav class="crumbs mono" aria-label="Breadcrumb"><a href="index.html">Home</a><span aria-hidden="true">/</span><span aria-current="page">Services</span></nav>
+        <h1 class="page-title" data-split>Six services. <em>One strategy</em> that <em class="red">compounds.</em></h1>
+        <p class="page-sub reveal">Websites, SEO, GEO, CRO, social media and performance marketing, planned together and measured against the same goals.</p>
+        <ul class="page-facts mono reveal"><li>01 Websites</li><li>02 SEO</li><li>03 GEO</li><li>04 CRO</li><li>05 Social</li><li>06 Ads</li></ul>
+      </div>
+      <div class="scroll-hint mono">Scroll <span></span></div>
+    </section>
+
+    <!-- ============ SERVICES (horizontal pinned) ============ -->
+    <section class="services" id="services" data-section="services">
+      <div class="services-head">
+        <span class="label mono">(02) — What we do</span>
+        <h2 class="section-title" data-split>Inside each <em>service.</em></h2>
+      </div>
+
+      <div class="services-pin" id="servicesPin">
+      <div class="services-viewport">
+        <div class="services-track" id="servicesTrack">
+
+          <!-- 01 WEBSITE -->
+          <article class="svc" data-name="Websites">
+            <div class="svc-info">
+              <span class="svc-num">01</span>
+              <span class="svc-tag">Build</span>
+              <h3>Website Development</h3>
+              <p>Conversion-first websites designed, written and developed end-to-end: strategy, UX, copy, design, build and launch on the platform that fits you.</p>
+              <ul class="svc-list"><li>Webflow · WordPress · Shopify · Next.js</li><li>Core Web Vitals 90+</li><li>Analytics &amp; tracking set up</li></ul>
+              <div class="svc-meta"><span>Timeline</span><b>2–6 weeks</b></div>
+              <div class="svc-btns"><a href="index.html?brief=Website%20Development#contact" class="btn btn-ghost sm" data-brief="Website Development">+ Add to brief <span class="arr">↗</span></a><a href="index.html#contact" class="btn btn-white sm">Discover <span class="arr">↗</span></a></div>
+            </div>
+            <div class="svc-visual">
+              <div class="stage">
+                <div class="layer ui-panel ui-window" style="--z:0px">
+                  <div class="ui-bar"><i></i><i></i><i></i><span>mkyventures.in</span></div>
+                  <div class="ui-body">
+                    <div class="ui-col"><span class="sk w90 hi"></span><span class="sk w70 hi"></span><span class="sk w80"></span><span class="sk w60"></span>
+                      <div class="ui-row"><span class="ui-btn">Get started</span><span class="ui-btn ghost"></span></div></div>
+                    <div class="ui-img"></div>
+                  </div>
+                  <div class="ui-tiles"><span></span><span class="red"></span><span></span></div>
+                </div>
+                <div class="layer ui-panel chip-card" style="--z:70px; left:-8%; top:56%">
+                  <small>A/B Test</small><div class="ab"><span></span><span class="on"></span></div>
+                </div>
+                <div class="layer ui-panel chip-card" style="--z:110px; right:-6%; top:44%">
+                  <small>Conversions</small><b>+42%</b>
+                  <svg viewBox="0 0 100 30" class="spark"><path d="M0 26 L18 22 L32 24 L50 15 L66 17 L82 8 L100 3" /></svg>
+                </div>
+                <div class="layer cursor-svg" data-click=".ui-btn" style="--z:130px; left:38%; top:58%">
+                  <svg viewBox="0 0 24 24" width="30"><path d="M3 2l7 19 2.5-7.5L20 11z" fill="#F2F3F8" stroke="#17191C" stroke-width="1.2"/></svg>
+                </div>
+                <div class="layer ui-panel ring-card" style="--z:90px; right:4%; top:-4%">
+                  <svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" class="trk"/><circle cx="18" cy="18" r="15" class="val" stroke-dasharray="92 100"/></svg>
+                  <span><b>98</b><small>Speed</small></span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 02 SEO -->
+          <article class="svc" data-name="SEO">
+            <div class="svc-info">
+              <span class="svc-num">02</span>
+              <span class="svc-tag">Rank</span>
+              <h3>Search Engine Optimisation</h3>
+              <p>Technical audits, keyword strategy, on-page optimisation, content and authority building that move you to page one and keep you there.</p>
+              <ul class="svc-list"><li>Technical &amp; on-page SEO</li><li>Content strategy &amp; blogs</li><li>Local SEO &amp; Google Business</li></ul>
+              <div class="svc-meta"><span>Engagement</span><b>Monthly retainer</b></div>
+              <div class="svc-btns"><a href="index.html?brief=SEO#contact" class="btn btn-ghost sm" data-brief="SEO">+ Add to brief <span class="arr">↗</span></a><a href="index.html#contact" class="btn btn-white sm">Discover <span class="arr">↗</span></a></div>
+            </div>
+            <div class="svc-visual">
+              <div class="stage">
+                <div class="layer ui-panel serp" style="--z:0px">
+                  <div class="serp-search"><span class="g">G</span><span>best website agency near me</span><i>⌕</i></div>
+                  <div class="serp-res top"><small>mkyventures.in</small><b>MKY Ventures — Websites that rank &amp; convert</b><span class="sk w90"></span><span class="sk w60"></span></div>
+                  <div class="serp-res"><small class="sk w30"></small><span class="sk w70 hi"></span><span class="sk w80"></span></div>
+                  <div class="serp-res"><small class="sk w40"></small><span class="sk w60 hi"></span><span class="sk w70"></span></div>
+                </div>
+                <div class="layer ui-panel chip-card" style="--z:110px; right:-8%; top:6%">
+                  <small>Position</small><b>#14 → #1</b>
+                </div>
+                <div class="layer ui-panel bars-card" style="--z:80px; left:-10%; top:60%">
+                  <small>Organic sessions</small>
+                  <div class="bars"><i style="--h:20%"></i><i style="--h:32%"></i><i style="--h:30%"></i><i style="--h:48%"></i><i style="--h:60%"></i><i style="--h:74%"></i><i class="red" style="--h:96%"></i></div>
+                </div>
+                <div class="layer ui-panel chip-card kw" style="--z:60px; right:-2%; top:72%">
+                  <span>web design</span><span class="on">seo agency</span><span>cro</span>
+                </div>
+                <div class="layer cursor-svg" data-click=".serp-res.top" style="--z:150px; left:52%; top:28%">
+                  <svg viewBox="0 0 24 24" width="30"><path d="M3 2l7 19 2.5-7.5L20 11z" fill="#F2F3F8" stroke="#17191C" stroke-width="1.2"/></svg>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 03 GEO -->
+          <article class="svc" data-name="GEO">
+            <div class="svc-info">
+              <span class="svc-num">03</span>
+              <span class="svc-tag">Get cited</span>
+              <h3>Generative Engine Optimisation</h3>
+              <p>Search is moving into AI. We structure your content, entities and authority so ChatGPT, Gemini, Perplexity and Google AI Overviews cite and recommend your brand.</p>
+              <ul class="svc-list"><li>AI visibility audit</li><li>Schema, entities &amp; llms.txt</li><li>Citation-ready content</li></ul>
+              <div class="svc-meta"><span>Engagement</span><b>Monthly retainer</b></div>
+              <div class="svc-btns"><a href="index.html?brief=GEO#contact" class="btn btn-ghost sm" data-brief="GEO">+ Add to brief <span class="arr">↗</span></a><a href="index.html#contact" class="btn btn-white sm">Discover <span class="arr">↗</span></a></div>
+            </div>
+            <div class="svc-visual">
+              <div class="stage">
+                <div class="layer ui-panel chat" style="--z:0px">
+                  <div class="bubble me">Who builds high-converting websites for growing brands?</div>
+                  <div class="bubble ai"><span class="ai-ico">✦</span><div><span class="sk w90 hi"></span><span class="sk w80"></span><span class="sk w60"></span><span class="cite">① mkyventures.in</span></div></div>
+                  <div class="chat-input"><span>Ask anything…</span><i>↑</i></div>
+                </div>
+                <div class="layer ui-panel chip-card" style="--z:110px; left:-10%; top:8%"><small>AI citations</small><b>+260%</b></div>
+                <div class="layer ui-panel pills" style="--z:80px; right:-10%; top:52%">
+                  <span>ChatGPT ✓</span><span>Perplexity ✓</span><span>Gemini ✓</span><span class="on">AI Overviews ✓</span>
+                </div>
+                <div class="layer cursor-svg" data-click=".cite" style="--z:150px; left:30%; top:60%">
+                  <svg viewBox="0 0 24 24" width="30"><path d="M3 2l7 19 2.5-7.5L20 11z" fill="#F2F3F8" stroke="#17191C" stroke-width="1.2"/></svg>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 04 CRO -->
+          <article class="svc" data-name="CRO">
+            <div class="svc-info">
+              <span class="svc-num">04</span>
+              <span class="svc-tag">Convert</span>
+              <h3>Conversion Rate Optimisation</h3>
+              <p>Research, heatmaps, funnel analysis and structured A/B testing that turn more of your existing visitors into leads and customers.</p>
+              <ul class="svc-list"><li>Funnel &amp; UX audits</li><li>A/B &amp; multivariate tests</li><li>Landing page redesigns</li></ul>
+              <div class="svc-meta"><span>Engagement</span><b>Sprint or retainer</b></div>
+              <div class="svc-btns"><a href="index.html?brief=CRO#contact" class="btn btn-ghost sm" data-brief="CRO">+ Add to brief <span class="arr">↗</span></a><a href="index.html#contact" class="btn btn-white sm">Discover <span class="arr">↗</span></a></div>
+            </div>
+            <div class="svc-visual">
+              <div class="stage">
+                <div class="layer ui-panel variant" style="--z:0px; left:4%; top:12%">
+                  <small>Variant A</small><span class="sk w80 hi"></span><span class="sk w60"></span><span class="v-btn"></span><b class="v-rate">2.1%</b>
+                </div>
+                <div class="layer ui-panel variant win" style="--z:70px; left:46%; top:2%">
+                  <small>Variant B <em>✓ winner</em></small><span class="sk w80 hi"></span><span class="sk w60"></span><span class="v-btn red"></span><b class="v-rate">3.4%</b>
+                </div>
+                <div class="layer ui-panel funnel" style="--z:110px; left:12%; top:62%">
+                  <small>Checkout funnel</small>
+                  <div><i style="--w:100%"></i><i style="--w:72%"></i><i style="--w:54%"></i><i class="red" style="--w:41%"></i></div>
+                </div>
+                <div class="layer ui-panel chip-card" style="--z:140px; right:-6%; top:66%"><small>Checkout rate</small><b>+38%</b></div>
+                <div class="layer cursor-svg" data-click=".variant.win .v-btn" style="--z:150px; left:70%; top:30%">
+                  <svg viewBox="0 0 24 24" width="30"><path d="M3 2l7 19 2.5-7.5L20 11z" fill="#F2F3F8" stroke="#17191C" stroke-width="1.2"/></svg>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 05 SMM -->
+          <article class="svc" data-name="Social">
+            <div class="svc-info">
+              <span class="svc-num">05</span>
+              <span class="svc-tag">Grow</span>
+              <h3>Social Media Marketing</h3>
+              <p>Strategy, content production, reels, community management and influencer collaborations across Instagram, LinkedIn, YouTube and X.</p>
+              <ul class="svc-list"><li>Content calendars &amp; reels</li><li>Community management</li><li>Influencer partnerships</li></ul>
+              <div class="svc-meta"><span>Engagement</span><b>Monthly retainer</b></div>
+              <div class="svc-btns"><a href="index.html?brief=Social%20Media#contact" class="btn btn-ghost sm" data-brief="Social Media">+ Add to brief <span class="arr">↗</span></a><a href="index.html#contact" class="btn btn-white sm">Discover <span class="arr">↗</span></a></div>
+            </div>
+            <div class="svc-visual">
+              <div class="stage">
+                <div class="layer ui-panel phone" style="--z:0px">
+                  <div class="ph-head"><i></i><span class="sk w40 hi"></span></div>
+                  <div class="ph-img"></div>
+                  <div class="ph-actions"><span class="heart">♥</span><span>12.4k</span><span>💬 386</span></div>
+                  <span class="sk w80"></span><span class="sk w50"></span>
+                </div>
+                <div class="layer ui-panel chip-card" style="--z:110px; left:-6%; top:14%"><small>Reach</small><b>1.2M</b></div>
+                <div class="layer ui-panel notif" style="--z:140px; right:-10%; top:30%"><i>+</i><div><b>+2,340 followers</b><small>this week</small></div></div>
+                <div class="layer ui-panel bars-card" style="--z:80px; right:-4%; top:66%">
+                  <small>Engagement</small>
+                  <div class="bars"><i style="--h:40%"></i><i style="--h:30%"></i><i style="--h:55%"></i><i style="--h:50%"></i><i class="red" style="--h:90%"></i></div>
+                </div>
+                <div class="layer cursor-svg" data-click=".heart" style="--z:150px; left:36%; top:80%">
+                  <svg viewBox="0 0 24 24" width="30"><path d="M3 2l7 19 2.5-7.5L20 11z" fill="#F2F3F8" stroke="#17191C" stroke-width="1.2"/></svg>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 06 PERFORMANCE -->
+          <article class="svc" data-name="Ads">
+            <div class="svc-info">
+              <span class="svc-num">06</span>
+              <span class="svc-tag">Scale</span>
+              <h3>Performance Marketing</h3>
+              <p>Google, Meta and LinkedIn ad campaigns built around your funnel, with creative testing and transparent reporting on cost per lead and ROAS.</p>
+              <ul class="svc-list"><li>Google &amp; Meta Ads</li><li>Creative testing</li><li>Live reporting dashboards</li></ul>
+              <div class="svc-meta"><span>Engagement</span><b>Monthly retainer</b></div>
+              <div class="svc-btns"><a href="index.html?brief=Performance%20Ads#contact" class="btn btn-ghost sm" data-brief="Performance Ads">+ Add to brief <span class="arr">↗</span></a><a href="index.html#contact" class="btn btn-white sm">Discover <span class="arr">↗</span></a></div>
+            </div>
+            <div class="svc-visual">
+              <div class="stage">
+                <div class="layer ui-panel dash" style="--z:0px">
+                  <div class="dash-top"><div><small>ROAS</small><b>4.8×</b></div><div><small>Leads</small><b>1,284</b></div></div>
+                  <svg viewBox="0 0 200 70" class="dash-chart"><defs><linearGradient id="dg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#D41514" stop-opacity=".35"/><stop offset="1" stop-color="#D41514" stop-opacity="0"/></linearGradient></defs><path d="M0 60 L25 55 L50 58 L75 42 L100 46 L125 30 L150 26 L175 14 L200 6 L200 70 L0 70Z" fill="url(#dg)"/><path d="M0 60 L25 55 L50 58 L75 42 L100 46 L125 30 L150 26 L175 14 L200 6" fill="none" stroke="#D41514" stroke-width="2"/></svg>
+                </div>
+                <div class="layer ui-panel chip-card" style="--z:110px; left:-10%; top:58%"><small>Cost per lead</small><b>−31%</b></div>
+                <div class="layer ui-panel pills" style="--z:80px; right:-8%; top:-2%"><span class="on">Google Ads</span><span>Meta</span><span>LinkedIn</span></div>
+                <div class="layer cursor-svg" data-click=".dash-chart" style="--z:150px; left:86%; top:34%">
+                  <svg viewBox="0 0 24 24" width="30"><path d="M3 2l7 19 2.5-7.5L20 11z" fill="#F2F3F8" stroke="#17191C" stroke-width="1.2"/></svg>
+                </div>
+              </div>
+            </div>
+          </article>
+
+        </div>
+      </div>
+
+      <div class="svc-tabs" id="svcTabs">
+        <button data-i="0">Websites</button><button data-i="1">SEO</button><button data-i="2">GEO</button><button data-i="3">CRO</button><button data-i="4">Social</button><button data-i="5">Ads</button>
+      </div>
+      </div>
+    </section>
+
+
+    <!-- ============ NEXT STEP ============ -->
+    <section class="cta-band" id="cta" data-section="cta">
+      <span class="label mono">Next step</span>
+      <h2 class="cta-title" data-split>Let's make your brand <em>impossible</em> to <em class="red">ignore.</em></h2>
+      <p class="cta-sub reveal">Tell us where you are and where you want to be. We reply within one business day.</p>
+      <div class="cta-btns reveal">
+        <a href="index.html#contact" class="btn btn-crimson magnetic big">Start your project <span class="arr">↗</span></a>
+        <a href="about.html" class="btn btn-ghost magnetic big">About the studio <span class="arr">↗</span></a>
+      </div>
+      <div class="cta-contact mono reveal"><a href="mailto:business@mkyventures.in">business@mkyventures.in</a><a href="tel:+917019869591">+91 70198 69591</a><a href="tel:+918660922581">+91 86609 22581</a></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-word" id="footerWord" aria-hidden="true"><span>MKY</span><span>VENTURES</span><i class="footer-glow"></i></div>
+    <div class="footer-row">
+      <span>© 2026 MKY Ventures. All rights reserved.</span>
+      <span class="mono">Build · Rank · Convert · Grow</span>
+      <a href="#intro" class="link">Back to top ↑</a>
+    </div>
+  </footer>
+
+</body>
+</html>
