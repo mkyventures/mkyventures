@@ -1183,7 +1183,7 @@
   (function strategy() {
     const sec = $('#strategy'), cv = $('#stratGL'); if (!sec || !cv || !window.THREE) return;
     const steps = $$('#stratSteps li').map(li => ({ day: li.dataset.day, shape: li.dataset.shape, title: $('h4', li).textContent, text: $('p', li).textContent }));
-    const N = steps.length, cap = $('#stratCaption'), dotsEl = $('#stratDots'), numEl = $('#stratNum'), bar = $('#stratBar'), bokeh = $('.strat-bokeh', sec);
+    const N = steps.length, cap = $('#stratCaption'), dotsEl = $('#stratDots'), bar = $('#stratBar'), bokeh = $('.strat-bokeh', sec);
     const mob = () => innerWidth < 861;
 
     let renderer;
@@ -1360,10 +1360,6 @@
       const first = shown < 0; shown = i;
       dots.forEach((d, k) => { d.classList.toggle('on', k === i); d.setAttribute('aria-selected', k === i); });
       const s = steps[i], h3 = $('h3', cap);
-      if (numEl) {
-        numEl.innerHTML = `<span>${String(i + 1).padStart(2, '0')}</span>`;
-        if (!reduced) gsap.fromTo(numEl.firstChild, { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.9, ease: 'expo.out' });
-      }
       if (!first && !reduced) {
         const ud = items[i].userData;
         gsap.to(ud, { spin: ud.spin + Math.PI * 2, duration: 1.6, ease: 'expo.out', overwrite: 'auto' });
