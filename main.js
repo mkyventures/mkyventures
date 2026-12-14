@@ -442,7 +442,6 @@
         cta:      { x: 0.7, y: 0.05, s: 0.7, d: 0.3, o: 0.8 },
         strategy: { x: 0.94, y: 0.8, s: 0.34, d: 0.3, o: 0.0 },
         founder:  { x: 0.86, y: -0.6, s: 0.48, d: 0.3, o: 0.7 },
-        reviews:  { x: -0.62, y: -0.5, s: 0.62, d: 0.3, o: 0.8 },
         faq:      { x: 0.08, y: -0.1, s: 1.9, d: 0.3, o: 1.00 },
         contact:  { x: 0.92, y: 0.02, s: 0.58, d: 0.3, o: 0.6 }
       },
@@ -456,7 +455,6 @@
         cta:      { x: 0.9, y: -0.7, s: 0.32, d: 0.3, o: 0.5 },
         strategy: { x: 0.00, y: 0.10, s: 0.45, d: 0.3, o: 0.0 },
         founder:  { x: -0.95, y: -0.8, s: 0.3, d: 0.3, o: 0.45 },
-        reviews:  { x: 0.95, y: 0.75, s: 0.3, d: 0.3, o: 0.45 },
         faq:      { x: 0.00, y: 0.00, s: 1.40, d: 0.3, o: 1.00 },
         contact:  { x: 0.95, y: -0.80, s: 0.32, d: 0.3, o: 0.5 }
       }
@@ -1446,57 +1444,6 @@
     mm.add('(max-width: 860px)', () => { restartAuto(); return () => clearInterval(auto); });
   })();
 
-  /* ---------- Reviews: quotes sharpen into focus, score counts up, thumbs follow the pointer ---------- */
-  (function reviews() {
-    const sec = $('#reviews'); if (!sec) return;
-    $$('.rev', sec).forEach(r => {
-      const q = $('.rev-quote', r);
-      const soft = isMob() || reduced;
-      gsap.fromTo(q, { opacity: 0.2, ...(soft ? {} : { filter: 'blur(3px)' }), y: 24 }, { opacity: 1, ...(soft ? {} : { filter: 'blur(0px)' }), y: 0, ease: 'none',
-        scrollTrigger: { trigger: r, start: 'top 92%', end: 'top 55%', scrub: true } });
-      gsap.from([$('.rev-head', r), $('.rev-who', r)], { opacity: 0, y: 20, duration: 0.9, stagger: 0.12, ease: 'power3.out', scrollTrigger: { trigger: r, start: 'top 85%' } });
-    });
-    gsap.from('.reviews-title', { y: 50, opacity: 0, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: '.reviews-side', start: 'top 85%' } });
-    const num = $('.score-num', sec), o = { v: 0 };
-    ScrollTrigger.create({ trigger: num, start: 'top 90%', once: true, onEnter: () => {
-      gsap.to(o, { v: 5, duration: 1.8, ease: 'power3.out', onUpdate: () => { num.textContent = o.v.toFixed(1); } });
-      gsap.from('.reviews-score .stars svg', { scale: 0, rotation: -90, opacity: 0, duration: 0.7, stagger: 0.09, ease: 'back.out(2.4)', delay: 0.3 });
-    } });
-
-    if (!finePointer || reduced) return;
-    const icon = '<svg viewBox="0 0 24 24"><path d="M7 10v11H3V10h4zm2 11h8.2a2 2 0 0 0 2-1.6l1.3-6.5A2 2 0 0 0 18.5 10H14l.8-4.2A1.8 1.8 0 0 0 13 3.6L9 10v11z"/></svg>';
-    let last = 0, lx = 0, ly = 0;
-    const spawn = (x, y, big) => {
-      const el = document.createElement('div');
-      const size = big ? 64 : 34 + Math.random() * 16;
-      el.className = 'thumb'; el.innerHTML = icon;
-      el.style.width = el.style.height = size + 'px';
-      document.body.appendChild(el);
-      const dx = (Math.random() - 0.5) * 80;
-      gsap.set(el, { x: x - size / 2, y: y - size / 2, scale: 0, rotation: -25 });
-      gsap.timeline({ onComplete: () => el.remove() })
-        .to(el, { scale: 1, rotation: 0, duration: 0.45, ease: 'back.out(2.6)' })
-        .to(el, { x: `+=${dx}`, y: `-=${70 + Math.random() * 60}`, opacity: 0, scale: 0.7, duration: 1.1, ease: 'power2.in' }, 0.35);
-      if (big) {
-        const ring = document.createElement('div');
-        ring.className = 'thumb ring'; ring.style.width = ring.style.height = size + 'px';
-        document.body.appendChild(ring);
-        gsap.set(ring, { x: x - size / 2, y: y - size / 2 });
-        gsap.fromTo(ring, { scale: 0.8, opacity: 1 }, { scale: 1.9, opacity: 0, duration: 0.8, ease: 'power2.out', onComplete: () => ring.remove() });
-      }
-    };
-    const list = $('#reviewsList');
-    list.addEventListener('pointermove', e => {
-      const now = performance.now();
-      const moved = Math.hypot(e.clientX - lx, e.clientY - ly);
-      if (now - last < 260 || moved < 40) return;
-      last = now; lx = e.clientX; ly = e.clientY;
-      spawn(e.clientX + 26, e.clientY - 10, false);
-    });
-    list.addEventListener('click', e => spawn(e.clientX, e.clientY, true));
-    $$('.rev', list).forEach(r => r.addEventListener('pointerenter', e => spawn(e.clientX + 30, e.clientY - 20, true)));
-  })();
-
   /* ---------- FAQ ---------- */
   if ($('.faq-card')) gsap.from('.faq-card', { y: 70, opacity: 0, duration: 1.2, ease: 'expo.out', clearProps: 'transform', scrollTrigger: { trigger: '.faq-card', start: 'top 85%', once: true } });
 
@@ -2018,7 +1965,7 @@
         add(mk('rect', { x: r.left - sr.left - p, y: r.top - dy - sr.top - p, width: r.width + p * 2, height: r.height + p * 2, rx: 40, fill: '#000' }));
       });
       // every block of text elsewhere dims the line passing behind it
-      $$('main h1, main h2, main h3, main h4, main p, main blockquote, main li, main .label, main .plan-wk, main .score-num').forEach(el => {
+      $$('main h1, main h2, main h3, main h4, main p, main blockquote, main li, main .label, main .plan-wk').forEach(el => {
         if (el.closest('.pin-spacer, #services, #signal, #strategy, .plan-card, .contact-form')) return;
         const r = el.getBoundingClientRect(); if (!r.width || !r.height) return;
         add(mk('rect', { x: r.left - sr.left - 18, y: r.top - sr.top - 30, width: r.width + 36, height: r.height + 60, rx: 18, fill: '#4a4a4a' }));
