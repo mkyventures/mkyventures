@@ -913,6 +913,7 @@ em.red, .logo span, .loader-word .dot, .marquee i, .svc-tag, .strat-title.bottom
 .mobile-menu a:hover, .link:hover, .socials a:hover { color: var(--white); }
 .btn-crimson .arr, .nav-cta .arr { color: #fff; }
 .logo span, .loader-word .dot { color: #D41514; text-shadow: 0 0 22px rgba(212, 21, 20, .55); }
+.about-statement em.red { color: #D41514; text-shadow: 0 0 22px rgba(212, 21, 20, .45); }
 .svc-tag { color: #FF5A4F; }
 .faq-note, .faq-note .link { color: var(--white); }
 .strat-kicker { color: var(--white); background: rgba(14, 14, 16, .7); }
