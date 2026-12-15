@@ -1745,8 +1745,14 @@
   const brief = new URLSearchParams(location.search).get('brief');
   if (brief) $$('#briefChips input').forEach(i => { if (i.value === brief) i.checked = true; });
 
-  form.addEventListener('submit', e => {
+  // Web3Forms public access key: it only lets people send to the inbox it was made for, so it is safe in page code
+  const WEB3FORMS_KEY = 'ba69a561-d8e2-4f55-939f-5ebc5d043983';
+  const sendBtn = $('button[type="submit"]', form);
+  let sending = false;
+
+  form.addEventListener('submit', async e => {
     e.preventDefault();
+    if (sending) return;
     const name = form.name.value.trim(), email = form.email.value.trim();
     $$('.field', form).forEach(f => f.classList.remove('err'));
     let ok = true;
@@ -1755,9 +1761,35 @@
     if (!ok) { status.textContent = 'Please add your name and a valid email.'; gsap.fromTo(form, { x: -8 }, { x: 0, duration: 0.5, ease: 'elastic.out(1, .3)' }); return; }
     const services = $$('input[name="services"]:checked', form).map(i => i.value).join(', ') || 'Not specified';
     const body = `Name: ${name}\nEmail: ${email}\nWebsite: ${form.website.value}\nServices: ${services}\n\n${form.message.value}`;
-    const to = $('#contactEmail').textContent.trim();
-    location.href = `mailto:${to}?subject=${encodeURIComponent('New project enquiry — ' + name)}&body=${encodeURIComponent(body)}`;
-    status.textContent = 'Thanks! Your email app should open with the enquiry ready to send.';
+    const subject = 'New project enquiry — ' + name;
+    const openMail = () => {
+      const to = $('#contactEmail').textContent.trim();
+      location.href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      status.textContent = 'We could not send it from here, so your email app should open with the enquiry ready to send.';
+    };
+    if (WEB3FORMS_KEY.startsWith('PASTE')) return openMail();
+
+    sending = true; sendBtn.disabled = true;
+    status.textContent = 'Sending…';
+    try {
+      const res = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          access_key: WEB3FORMS_KEY, subject, from_name: 'MKY Ventures website', replyto: email,
+          name, email, website: form.website.value.trim() || '—', services, message: form.message.value.trim() || '—',
+          botcheck: form.botcheck.checked
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) throw new Error(data.message || res.status);
+      form.reset();
+      status.textContent = "Thanks! Your enquiry is in, we'll get back to you soon.";
+    } catch (err) {
+      openMail(); // network or service down: never lose the enquiry
+    } finally {
+      sending = false; sendBtn.disabled = false;
+    }
   });
   }
 
