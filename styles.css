@@ -913,6 +913,13 @@ em.red, .logo span, .loader-word .dot, .marquee i, .svc-tag, .strat-title.bottom
 .mobile-menu a:hover, .link:hover, .socials a:hover { color: var(--white); }
 .btn-crimson .arr, .nav-cta .arr { color: #fff; }
 .logo span, .loader-word .dot { color: #D41514; text-shadow: 0 0 22px rgba(212, 21, 20, .55); }
+/* footer row sits above the wordmark, which slides down over it while it animates in */
+.footer-row { position: relative; z-index: 1; align-items: center; }
+.to-top { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-width: 180px; padding: 13px 28px; border: 1px solid rgba(238, 242, 250, .22); border-radius: 100px; color: var(--white); font-size: 14px; transition: background .3s, border-color .3s, transform .3s; }
+.to-top .arr { transition: transform .3s; }
+.to-top:hover { background: #D41514; border-color: #D41514; }
+.to-top:hover .arr { transform: translateY(-3px); }
+@media (max-width: 860px) { .footer-row { align-items: flex-start; } .to-top { margin-top: 10px; } }
 .about-statement em.red { color: #D41514; text-shadow: 0 0 22px rgba(212, 21, 20, .45); }
 .svc-tag { color: #FF5A4F; }
 .faq-note, .faq-note .link { color: var(--white); }
